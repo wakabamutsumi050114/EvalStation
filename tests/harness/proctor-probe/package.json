@@ -1,0 +1,7 @@
+{
+  "name": "dsh-proctor-probe",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "TEST ONLY: reads status/answer/audit and flags once through the real proctor gateway."
+}

@@ -1,0 +1,11 @@
+{
+  "name": "dsh-exam-probe",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Diagnostic plugin: dumps the mounted tool registry so the exam tool surface can be measured at runtime.",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  }
+}

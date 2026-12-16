@@ -1,0 +1,50 @@
+{
+    "policy_version":  1,
+    "_comment":  "Exam sandbox policy. Fail-closed: every field is required and validated at load. See docs/01 for the architecture and adaptation design.",
+    "image":  "python:3.12-slim",
+    "sandbox":  {
+                    "workspace_root":  "/workspace",
+                    "task_dir":  "/workspace/task",
+                    "limits":  {
+                                   "cpu":  "1.0",
+                                   "memory":  "1Gi",
+                                   "disk":  "2Gi"
+                               },
+                    "timeout_seconds":  9000,
+                    "exec_timeout_seconds":  120,
+                    "max_exec_calls":  400,
+                    "max_exec_seconds_total":  1800,
+                    "max_upload_bytes":  52428800,
+                    "max_export_files":  2000,
+                    "env_allowlist":  [
+
+                                      ]
+                },
+    "network":  {
+                    "_comment":  "default_action MUST be deny. approved_hosts must stay empty for a standard exam; each entry needs a separate written approval and must not end with a dot (OpenSandbox 1.2.1 treats trailing-dot rules as inert, fixed only on 1.3.x).",
+                    "default_action":  "deny",
+                    "approved_hosts":  [
+
+                                       ]
+                },
+    "allow_host_mounts":  false,
+    "log_full_argv":  false,
+    "require_disk_quota":  false,
+    "_disk_quota_note":  "MEASURED 2026-11-28: this host (Docker Desktop 4.100.1, containerd/overlayfs) ACCEPTS --storage-opt size but does NOT enforce it (30MiB written under a 10MiB quota, no error). Evidence: reports/disk-quota-evidence.md. So require_disk_quota=false is the honest setting here: a false value means \u0027we do not have a writable-layer disk quota on this host\u0027, NOT \u0027we don\u0027t want one\u0027. Do not set it to true to look compliant - create would then fail, which is correct behaviour but blocks the exam. Real enforcement needs Docker Engine in WSL with an XFS(prjquota) data-root. CPU/memory/pids/exec-time limits ARE enforced and measured (cgroup v2).",
+    "verify":  {
+                   "_comment":  "Post-create assertions read back from the Docker daemon (src/examctl/netverify.py). A mismatch destroys the sandbox and fails the create.",
+                   "pids_limit":  256
+               },
+    "_session_auth_note":  "Session-level authorization (per-candidate tokens) is NOT implemented: a candidate running as the same OS user can read the state directory, so a token would not be a boundary. The enforceable control is OS-level isolation (separate Windows account / no host tools in the exam profile). See docs/05 section C.",
+    "host_roots":  {
+                       "_comment":  "examctl only reads/writes host files under these roots (relative to the project dir). This prevents examctl from becoming a general host read/write primitive.",
+                       "packages":  "packages",
+                       "answers":  "answers",
+                       "exchange":  "exchange"
+                   },
+    "budgets":  {
+                    "_comment":  "Model-call budget is enforced by the proctor on the Harness side; examctl records exec budgets.",
+                    "model_calls_max":  0,
+                    "note":  "model_calls_max=0 means \u0027not enforced here\u0027; the proctor must set it on the harness side."
+                }
+}

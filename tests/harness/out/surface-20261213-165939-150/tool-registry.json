@@ -1,0 +1,14 @@
+{
+  "phase": "timed",
+  "at": "2026-12-13T08:59:43.876Z",
+  "registered": [],
+  "globalDefinitions": [
+    "exam_exec",
+    "exam_read",
+    "exam_write",
+    "exam_status",
+    "exam_submit"
+  ],
+  "agents": [],
+  "capturedAgents": []
+}

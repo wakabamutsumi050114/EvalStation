@@ -1,0 +1,60 @@
+# RC3: credentials and private runtime state must never enter Git or a release.
+.env
+.env.*
+!.env.example
+.credentials.yaml
+**/.credentials.yaml
+*.credentials.yaml
+state/server.env
+**/server.env
+
+# Runtime exam data and audit evidence (retained locally, not published).
+state/
+state-test/
+answers/
+exchange/
+answer-keys/
+tmp/
+dist/
+reports/
+*.zstd
+*.jsonl
+*.har
+*.dmp
+*.sqlite*
+*.db
+*.key
+*.dpapi
+*.pem
+reports/*.log
+*.log
+*.pid
+
+# Browser profiles / caches may contain session tokens and provider API keys.
+**/browser-profile/
+**/exam-browser-*/
+**/Default/Cookies
+**/Default/History
+**/Default/Cache/
+**/Default/Code Cache/
+**/Default/GPUCache/
+
+# Python / Node / local tooling.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+node_modules/
+
+# Vendored snapshots and binary dependency bundles are not release sources.
+raw/
+wheels/
+wheels-linux/
+
+# Office / archive scratch output.
+*.zip
+*.tar.gz
+*.whl

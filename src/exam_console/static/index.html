@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>考试沙箱操作台</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/batch.css">
+<script src="/app.js" defer></script>
+<script src="/batch.js" defer></script>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 顶部状态条 ================= -->
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" role="img" aria-label="考试沙箱操作台">
+          <rect x="2.5" y="2.5" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+          <rect x="6" y="11.5" width="12" height="7.5" fill="currentColor"></rect>
+          <path d="M9 11.5V9.6a3 3 0 0 1 6 0v1.9" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+        </svg>
+        <span class="brand-title">考试沙箱操作台</span> <a href="/station">EvalStation ↗</a>
+      </div>
+      <div class="topbar-health">
+        <span id="health-dot" class="dot dot-unknown" title="后端健康检查状态"></span>
+        <span id="health-server" class="mono dim">server 127.0.0.1:18123</span>
+        <span id="health-text" class="dim small"></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-selftest" type="button" class="btn">安全自检</button>
+        <button id="btn-refresh" type="button" class="btn">刷新</button>
+      </div>
+    </div>
+    <div id="policy-row" class="policy-row"></div>
+    <div id="disk-warning" class="warn-bar" hidden>⚠ 磁盘配额在本机未生效（Docker Desktop/overlayfs）</div>
+    <div id="health-error" class="error-bar" hidden></div>
+  </header>
+
+  <!-- ================= 主体：左场次 / 右功能区 ================= -->
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h1 class="sidebar-title">场次</h1>
+        <button id="btn-new-session" type="button" class="btn btn-primary">+ 新建考试</button>
+      </div>
+      <div class="search-row">
+        <input id="session-search" type="search" placeholder="搜索 session_id" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="session-list" class="session-list" role="list"></div>
+      <div id="session-foot" class="sidebar-foot dim small"></div>
+    </aside>
+
+    <main class="main">
+      <nav class="tabs" role="tablist" aria-label="功能面板">
+        <button type="button" class="tab" data-tab="exam" role="tab" aria-selected="false">考试</button>
+        <button type="button" class="tab active" data-tab="overview" role="tab" aria-selected="true">概览</button>
+        <button type="button" class="tab" data-tab="terminal" role="tab" aria-selected="false">终端</button>
+        <button type="button" class="tab" data-tab="files" role="tab" aria-selected="false">文件</button>
+        <button type="button" class="tab" data-tab="packages" role="tab" aria-selected="false">题包</button>
+        <button type="button" class="tab" data-tab="answers" role="tab" aria-selected="false">答卷</button>
+        <button type="button" class="tab" data-tab="audit" role="tab" aria-selected="false">审计</button>
+      </nav>
+
+      <div class="tab-panels">
+
+        <!-- ---------------- 考试指挥台（批次） ---------------- -->
+        <section class="tab-panel" id="panel-exam" role="tabpanel">
+          <div class="panel-head">
+            <h2 class="panel-title">考试指挥台</h2>
+          </div>
+          <p class="hint">准备本波、看批次状态、收卷。考生/考官对话仍在原生 DSH 页面中；批次存在时单场写操作会被锁定。</p>
+          <div id="exam-root"></div>
+        </section>
+
+        <!-- ---------------- 概览 ---------------- -->
+        <section class="tab-panel active" id="panel-overview" role="tabpanel">
+          <div class="placeholder" id="ov-placeholder">从左侧选择一个场次，或点击「+ 新建考试」。</div>
+          <div id="ov-view" hidden>
+            <div class="panel-head">
+              <h2 class="panel-title">概览</h2>
+              <span id="ov-session-label" class="mono dim"></span>
+            </div>
+
+            <div id="ov-kpis" class="kpi-grid"></div>
+
+            <section class="block">
+              <h3 class="block-title">限额（record.limits）</h3>
+              <div id="ov-limits" class="chip-row"></div>
+            </section>
+
+            <section class="block">
+              <h3 class="block-title">实时 metrics <span class="dim small">（status.metrics，任意 dict）</span></h3>
+              <div id="ov-metrics"></div>
+            </section>
+
+            <section class="block">
+              <h3 class="block-title">操作</h3>
+              <div class="btn-row" id="ov-actions">
+                <button id="ov-btn-refresh" type="button" class="btn">刷新状态</button>
+                <button id="ov-btn-isolation" type="button" class="btn">隔离自检</button>
+                <button id="ov-btn-export" type="button" class="btn">导出答卷</button>
+                <button id="ov-btn-verify" type="button" class="btn">复核答卷</button>
+                <button id="ov-btn-residue" type="button" class="btn">残留校验</button>
+                <button id="ov-btn-destroy" type="button" class="btn btn-danger">销毁沙箱</button>
+              </div>
+            </section>
+
+            <section class="block">
+              <div class="block-head">
+                <h3 class="block-title">操作结果</h3>
+                <button id="ov-btn-clear-results" type="button" class="btn btn-small">清空结果</button>
+              </div>
+              <div id="ov-results" class="result-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ---------------- 终端 ---------------- -->
+        <section class="tab-panel" id="panel-terminal" role="tabpanel">
+          <div class="placeholder" id="term-placeholder">请先选择场次。</div>
+          <div id="term-view" hidden>
+            <div class="term-bar">
+              <label class="field">cwd
+                <input id="term-cwd" type="text" value="/workspace" spellcheck="false" autocomplete="off">
+              </label>
+              <label class="field">超时
+                <input id="term-timeout" type="number" min="1" max="120" step="1" value="60">
+              </label>
+              <div class="seg" id="term-mode" role="group" aria-label="执行模式">
+                <button type="button" class="seg-btn active" data-mode="shell">shell</button>
+                <button type="button" class="seg-btn" data-mode="argv">argv</button>
+              </div>
+              <span id="term-mode-hint" class="dim small">shell：整行交给 /bin/sh -c</span>
+            </div>
+            <div class="chip-row" id="term-chips">
+              <button type="button" class="chip" data-cmd="ls -la /workspace">ls -la /workspace</button>
+              <button type="button" class="chip" data-cmd="find /workspace -maxdepth 3 -type f">find /workspace -maxdepth 3 -type f</button>
+              <button type="button" class="chip" data-cmd="cat /workspace/task/README.md">cat /workspace/task/README.md</button>
+              <button type="button" class="chip" data-cmd="python3 --version">python3 --version</button>
+              <button type="button" class="chip" data-cmd="df -h /">df -h /</button>
+            </div>
+            <div class="term-input-row">
+              <span class="term-prompt mono">$</span>
+              <input id="term-input" class="term-input mono" type="text" placeholder="输入命令，Enter 执行，↑/↓ 翻历史" autocomplete="off" spellcheck="false">
+              <button id="term-run" type="button" class="btn btn-primary">执行</button>
+            </div>
+            <div id="term-hint" class="hint" hidden></div>
+            <div id="term-output" class="term-output"></div>
+          </div>
+        </section>
+
+        <!-- ---------------- 文件 ---------------- -->
+        <section class="tab-panel" id="panel-files" role="tabpanel">
+          <div class="placeholder" id="files-placeholder">请先选择场次。</div>
+          <div id="files-view" hidden>
+            <div class="crumb-row" id="files-crumb"></div>
+            <div class="table-wrap" id="files-table"></div>
+            <div id="files-empty" class="empty-note" hidden>（空）</div>
+            <div id="files-hint" class="hint" hidden></div>
+          </div>
+        </section>
+
+        <!-- ---------------- 题包 ---------------- -->
+        <section class="tab-panel" id="panel-packages" role="tabpanel">
+          <div class="panel-head">
+            <h2 class="panel-title">题包</h2>
+            <span id="pk-root" class="mono dim small"></span>
+          </div>
+          <div class="btn-row">
+            <button id="pk-refresh" type="button" class="btn">刷新</button>
+            <label id="pk-upload-label" class="btn file-btn" for="pk-file">上传题包</label>
+            <input id="pk-file" type="file" class="file-input" accept=".zip,.tar,.gz,.tgz">
+            <span class="dim small">支持 .zip / .tar / .gz / .tgz；请求体上限 64 MiB</span>
+          </div>
+          <div id="pk-note" class="notice" hidden></div>
+          <div id="pk-hint" class="hint" hidden></div>
+          <div id="pk-list" class="list"></div>
+        </section>
+
+        <!-- ---------------- 答卷 ---------------- -->
+        <section class="tab-panel" id="panel-answers" role="tabpanel">
+          <div class="placeholder" id="ans-placeholder">请先选择场次。</div>
+          <div id="ans-view" hidden>
+            <div class="panel-head">
+              <h2 class="panel-title">答卷</h2>
+              <span id="ans-summary" class="dim small"></span>
+              <button id="ans-refresh" type="button" class="btn btn-small">刷新</button>
+            </div>
+            <div id="ans-body"></div>
+          </div>
+        </section>
+
+        <!-- ---------------- 审计 ---------------- -->
+        <section class="tab-panel" id="panel-audit" role="tabpanel">
+          <div class="audit-bar">
+            <label class="check-field">
+              <input id="audit-global" type="checkbox"> 显示全部场次最近事件
+            </label>
+            <button id="audit-refresh" type="button" class="btn btn-small">刷新</button>
+            <span id="audit-meta" class="dim small"></span>
+          </div>
+          <div id="audit-body"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+<div id="modal-root"></div>
+</body>
+</html>

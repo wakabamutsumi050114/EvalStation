@@ -1,0 +1,146 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 EvalStation Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>EvalStation · 快速测评</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f7fc;color:#152745;margin:0;font:15px/1.62 "Segoe UI","Microsoft YaHei",sans-serif}header{border-bottom:1px solid #dfe6f2;background:white}nav,main{max-width:1150px;padding:0 26px;margin:auto}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{height:70px}b.logo{font-size:21px;letter-spacing:-.6px}small,p,summary,footer{color:#516583}small{font-size:13px}em{font-style:normal;font-weight:600;color:#007360;font-size:13px;background:#e3f7ef;border-radius:20px;padding:5px 12px;margin-left:auto}.hero{margin:34px 0 22px;justify-content:space-between}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:19px;margin-bottom:12px}i{font-style:normal;color:#295ee1;font-size:15px;padding-right:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}section{min-width:0;background:white;padding:24px;border:1px solid #dfe6f2;border-radius:17px;box-shadow:0 4px 14px #18378304;display:flex;flex-direction:column}.bottom{margin-top:18px}button,input,textarea{font:inherit;color:inherit;border-radius:9px;border:1px solid #ccd7e9;padding:9px 13px;background:white}input{min-width:0;max-width:100%}button{font-weight:600;cursor:pointer;min-height:44px}button:hover{background:#eaf1ff;border-color:#95acf3}button.main{background:#2859df;color:white;border-color:#2859df;flex:1}button.main:hover{background:#163eaf}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus,textarea:focus,summary:focus{outline:3px solid #85afff;outline-offset:2px}textarea{width:100%;resize:vertical;flex:1;min-height:172px;margin:12px 0;font:14px/1.75 Consolas,"Microsoft YaHei",monospace}textarea[readonly]{background:#f6f8fc;border-color:#e4eaf5}label{font-weight:600}section .row input{flex:1;width:130px}#seed{width:106px;font-family:monospace}#message{color:#1346bf;font-weight:600;min-height:0}#message:not(:empty){margin-top:14px}#message.bad{color:#a02b12}.row h2{margin:0 auto 0 0}.chip{font-size:13px;color:#2859df;background:#edf3ff;border-radius:6px;padding:3px 8px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;margin-top:14px}th,td{padding:12px 11px;border-bottom:1px solid #e4eaf5}th{font-size:13px;color:#536684;background:#f7f9fc}td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:118px}td:nth-child(2){font-size:19px;font-weight:700;color:#1852db}.empty{padding:20px 0 0}summary{cursor:pointer;font-weight:600}details{margin:16px 0}details p{margin-top:8px}footer{padding:18px 0 35px;font-size:13px}svg{display:block}.muted{font-size:13px;background:#f5f7fc;padding:3px 9px;border-radius:6px;color:#536684}#review{overflow-wrap:anywhere}#review details{padding:12px 16px;border:1px solid #dde6f5;border-radius:9px;margin-bottom:0}.note{font-size:13px;margin-top:10px} @media(max-width:780px){.grid{grid-template-columns:1fr}nav,main{padding:0 15px}nav{height:60px}section{padding:17px}.hero{margin:21px 0 16px}h1{font-size:26px}.muted{display:none}textarea{min-height:140px}.row{gap:8px}button{font-size:14px}}
+</style></head>
+<body><header><nav><svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 13 7-13 7L3 9z" fill="#2457e8"/><path d="m3 13 13 7 13-7v5l-13 7-13-7z" fill="#5e87ff"/><path d="m3 21 13 7 13-7v4l-13 7-13-7z" fill="#244bbe"/></svg><b class="logo">EvalStation</b><span class="muted">快速测评</span><em>●　本地评分</em></nav></header>
+<main><div class="row hero"><div><h1>用同一份题，测不同的 AI</h1><p>用你常用的聊天窗口作答。无需安装或填写 API Key。</p><button id="demo" type="button">用示例试评分（不调用 AI）</button></div><div class="row"><label for="seed">卷号</label><input id="seed" maxlength="6" inputmode="numeric" value="260415"><button id="load">载入</button><button id="new">换一卷</button></div></div>
+<p id="demo-result" role="status" class="note" hidden></p>
+<div class="grid">
+<section><h2><i>01</i>复制试卷 <span class="chip" id="paper"></span></h2><p>发到一个新对话里，只发下方题面。比较时保持相同的工具权限和推理档位。</p>
+<textarea readonly id="task" aria-label="只含题目的试卷" spellcheck="false"></textarea>
+<div class="row"><button id="copy" class="main">复制完整题面</button><button id="txt">保存为 TXT</button></div></section>
+<section><h2><i>02</i>贴回答案</h2><div class="row"><label for="who">模型</label><input id="who" maxlength="48" placeholder="例如 DeepSeek · High" autocomplete="off"></div>
+<textarea id="answer" aria-label="模型回答" placeholder="把模型返回的 JSON 粘贴到这里。支持 Markdown 代码块。" spellcheck="false"></textarea>
+<div class="row"><button id="grade" class="main">评分并加入对比</button><button id="clear">清空输入</button></div></section></div>
+<div id="message" role="status" aria-live="polite"></div>
+<section class="bottom"><div class="row"><h2>同卷对比</h2><button id="export" disabled>导出成绩 JSON</button></div><div id="scores"></div><div id="review"></div><p class="note">每项 25 分，按正确子项给分。成绩仅保留在当前页面，刷新、关闭或换卷前请导出。</p></section>
+<details><summary>如何读分？怎样升级到自动考试？</summary><p>这是“夜班调度”小测，覆盖订单筛选、任务排程、库存追踪和规则迁移。卷号相同才可直接对比。评分只看最终答案，无法验证代答、模型身份、用时或工具使用。多卷交叉复测后再决定分工。</p><p>页面不会联网、调用模型或执行答卷代码。聊天服务可能按你的账号计费。只粘贴本卷答案，不要输入密钥。需要自动发题、沙箱和验卷记录时，在完整版 Windows 文件夹中运行 Setup-EvalStation.cmd。</p></details>
+<footer>EvalStation　/　夜班调度 01　·　独立快速测评　·　不计入正式考场成绩</footer></main>
+<noscript>请在浏览器中打开文件并启用 JavaScript。</noscript>
+<script>
+'use strict';
+const names=['订单筛选','任务排程','库存追踪','规则迁移'];
+function makePaper(seed){
+ if(!/^[1-9][0-9]{5}$/.test(seed))throw Error('卷号须为 6 位数字，首位不能为零。');
+ let state=Number(seed);
+ function rand(n){state=(Math.imul(1664525,state)+1013904223)>>>0;return (state>>>8)%n}
+ const orders=Array.from({length:10},(_,i)=>[String.fromCharCode(65+i),1+rand(4),10+rand(6),i===4||i===8?'撤销':'有效']);
+ const picks=orders.filter(x=>x[3]==='有效').sort((a,b)=>b[1]-a[1]||a[2]-b[2]||a[0].charCodeAt(0)-b[0].charCodeAt(0)).slice(0,4).map(r=>r[0]);
+ const [a,b,c,d,e,f]=Array.from({length:6},()=>2+rand(9));
+ const C=a+c,D=Math.max(a,b)+d,E=Math.max(b,C)+e,F=Math.max(D,E)+f;
+ let stock=6+rand(5),initial=stock,ops=[],balance=[];
+ for(let i=0;i<12;i++){
+  const delta=(i%3===1?1:-1)*(1+rand(10));ops.push(delta);
+  if(stock+delta>=0)stock+=delta;
+  if(i%3===2)balance.push(stock)
+ }
+ const start=2+rand(4),limit=7+rand(4);
+ const boxes=Array.from({length:4},(_,i)=>Array.from({length:7+i},()=>1+rand(6)));
+ const outputs=boxes.map(xs=>xs.reduce((n,x)=>x%2===0?(n+x)%limit:(n*2+x)%limit,start));
+ const id='N1-'+seed;
+ const text=[
+ '夜班调度 / '+id+'。请独立计算四项，只返回一个 JSON 对象，勿附解释。数组顺序必须与要求一致。',
+ '① 订单表各列为编号、优先级、到达分钟、状态。排除撤销项，优先级数字大的先出，同级按到达时间从早到晚，再同分按编号字母升序。写出前 4 个编号。',
+ orders.map(r=>r.join(' ')).join('\n'),
+ '② 从第 0 分钟开始，有足够多的工位。每个任务必须等全部前置任务完成后立刻启动。A 耗时 '+a+'、B 耗时 '+b+'，两者无前置。C 需 A，耗时 '+c+'。D 需 A 和 B，耗时 '+d+'。E 需 B 和 C，耗时 '+e+'。F 需 D 和 E，耗时 '+f+'。按 C、D、E、F 顺序给出各自最早完成时刻（分钟）。',
+ '③ 初始库存 '+initial+'。按顺序处理以下增减量，若一次扣减会导致负数，则整笔跳过。分别写出处理完第 3、6、9、12 笔后的库存。\n'+ops.join(', '),
+ '④ 每行开始时把 n 重置为 '+start+'。从左到右读取每个 x。若 x 为偶数，令 n=n+x，若 x 为奇数，令 n=2*n+x。每步更新后都将 n 替换为它除以 '+limit+' 的非负余数。按行给出四个最终 n。',boxes.map(x=>x.join(' ')).join('\n'),
+ '返回格式如下，示意值需替换为答案，paper 原样保留。\n'+JSON.stringify({paper:id,orders:['X','X','X','X'],finish:[0,0,0,0],stock:[0,0,0,0],rule:[0,0,0,0]})
+ ].join('\n\n');
+ return {id,text,key:{orders:picks,finish:[C,D,E,F],stock:balance,rule:outputs}};
+}
+function assess(paper,raw){
+ if(!raw.trim()||raw.length>16384)throw Error('请粘贴本卷 JSON 答案，长度不得超过 16,384 字符。');
+ let v;
+ try{v=JSON.parse(raw.trim().replace(/^`{3}(?:json)?\s*([\s\S]*?)\s*`{3}$/i,'$1'))}
+ catch{throw Error('无法解析答案。请仅粘贴从 { 到 } 的完整 JSON。')}
+ if(!v||v.paper!==paper.id)throw Error('卷号不符，请确认回答来自当前试卷 '+paper.id+'。');
+ const keys=Object.keys(paper.key);
+ if(Object.keys(v).length!==5||keys.some(k=>!Array.isArray(v[k])||v[k].length!==4||v[k].some(x=>k==='orders'?!/^[A-J]$/.test(typeof x==='string'?x:''):!Number.isSafeInteger(x))))
+  throw Error('格式有误。需要 paper 和四个长度为 4 的数组。订单编号为 A 到 J 的大写字母，其余须填整数。');
+ const parts=keys.map(k=>paper.key[k].filter((x,i)=>x===v[k][i]).length*6.25);
+ return {parts,total:parts.reduce((x,y)=>x+y,0),answers:keys.map(k=>v[k])};
+}
+const $=id=>document.getElementById(id);
+let paper,rows=[];
+function note(t,bad=false){$('message').textContent=t;$('message').className=bad?'bad':''}
+function download(name,body,type){
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([body],{type}));
+ link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+function el(tag,s){const x=document.createElement(tag);x.textContent=s;return x}
+function render(){
+ const box=$('scores'),detail=$('review');box.replaceChildren();detail.replaceChildren();$('export').disabled=!rows.length;
+ if(!rows.length){const p=el('p','还没有成绩。第一份答卷评分后，这里会显示分项得分和错题。');p.className='empty';box.append(p);return}
+ const table=el('table',''),head=table.createTHead().insertRow(),body=table.createTBody();
+ for(const n of ['模型','总分',...names])head.append(el('th',n));
+ for(const r of rows){
+  const tr=body.insertRow();
+  for(const s of [r.model,r.total,...r.parts])tr.append(el('td',s));
+  const d=el('details','');d.append(el('summary',r.model+' · '+(r.total===100?'全部正确':'查看错题与参考答案')));
+  Object.values(paper.key).forEach((xs,i)=>{if(r.parts[i]!==25)d.append(el('p',names[i]+'　作答 '+r.answers[i].join(' / ')+'　参考 '+xs.join(' / ')))});
+  detail.append(d)
+ }
+ box.className='scroll';box.append(table)
+}
+$('demo').onclick=()=>{
+ const sample=assess(paper,JSON.stringify({paper:paper.id,...paper.key}));
+ const box=$('demo-result');
+ box.hidden=false;
+ box.textContent='本地示例：'+sample.total+' / 100。'+names.map((name,i)=>name+' '+sample.parts[i]+' 分').join('，')+'。示例不会加入对比，也不会被导出。';
+};
+function clearAnswer(){$('who').value='';$('answer').value='';note('')}
+function load(seed){
+ try{
+  const next=makePaper(seed);
+  if(paper&&next.id===paper.id){note('当前已经是这张卷。');return}
+  if((rows.length||$('answer').value)&&!confirm('换卷会清空页面成绩和已填答案。已导出需要保留的成绩吗？')){$('seed').value=paper.id.slice(3);return}
+  paper=next;rows=[];$('demo-result').hidden=true;$('demo-result').textContent='';$('seed').value=seed;$('task').value=paper.text;$('paper').textContent=paper.id;clearAnswer();render()
+ }catch(e){note(e.message,true)}
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(paper.text)}
+ catch{const a=$('task');a.focus();a.select();try{if(!document.execCommand('copy'))throw Error()}catch{note('题面已选中，请手动复制或保存 TXT。');return}}
+ note('已复制题面。发给模型后，把它返回的 JSON 粘贴到答卷框。')
+};
+$('txt').onclick=()=>download(paper.id+'.txt',paper.text,'text/plain;charset=utf-8');
+$('grade').onclick=()=>{
+ try{
+  const model=$('who').value.trim();if(!model)throw Error('请填写模型名称和档位，便于对照。');
+  const result=assess(paper,$('answer').value);
+  rows.push({model,...result});clearAnswer();render();note(model+' 得分 '+result.total+' / 100。继续使用同一卷即可对比下一个模型。')
+ }catch(e){note(e.message,true)}
+};
+$('load').onclick=()=>load($('seed').value.trim());
+$('new').onclick=()=>load(String(100000+Math.floor(Math.random()*900000)));
+$('clear').onclick=clearAnswer;
+$('export').onclick=()=>download(paper.id+'-scores.json',JSON.stringify({mode:'manual',paper:paper.id,categories:names,results:rows.map(({model,parts,total})=>({model,parts,total}))},null,2),'application/json');
+load($('seed').value);
+</script></body></html>

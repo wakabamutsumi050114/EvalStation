@@ -1,2 +1,7 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.py text eol=lf
+*.ps1 text eol=lf
+packages/** -text
+scripts/midnight.py -text

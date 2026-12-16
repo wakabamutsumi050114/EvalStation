@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="考试沙箱操作台">
+  <rect width="64" height="64" rx="6" fill="#0f1115"/>
+  <rect x="9" y="9" width="46" height="46" rx="3" fill="none" stroke="#4c8dff" stroke-width="3"/>
+  <rect x="18" y="39" width="28" height="10" fill="#4c8dff"/>
+  <path d="M23 39v-5.5a9 9 0 0 1 18 0V39" fill="none" stroke="#e6e8ec" stroke-width="3"/>
+  <rect x="28" y="43" width="8" height="2" fill="#0f1115"/>
+</svg>

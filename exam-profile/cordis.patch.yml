@@ -1,0 +1,271 @@
+# Exam-mode profile patch layer.
+#
+# Applied AFTER every bundle layer. Goal: the only tools a candidate session can
+# reach are the five exam_* gateway tools. Everything host-facing is disabled
+# BY ID here, and the gateway bundle is the only third-party bundle loaded.
+#
+# IMPORTANT (see docs/02-工具面审计.md §7.1): disabling an id only removes the
+# host-face registration. Some presets re-declare the same id inside their own
+# scope, so after applying this you MUST verify the tool list of a NEW session
+# (an existing session keeps the tool set it was created with).
+
+# --- host-facing tool plugins: disabled -------------------------------------
+- id: tool-pwsh
+  disabled: true
+- id: tool-bash
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-web
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: tool-plugin-manager
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: skill-filesystem
+  disabled: true
+- id: mcp-resources
+  disabled: true
+- id: tool-working-directory
+  disabled: true
+
+# --- non-sandbox but still non-exam tool surfaces ---------------------------
+# MEASURED with `dsh --profile exam --dump-config` (2026-12-11): after the
+# disables above, dsh-base still mounted these tool registrations. They do not
+# touch the host filesystem, but an exam session must expose ONLY the five
+# exam_* tools, so they are disabled too.
+- id: tool-todo
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: plan-mode
+  disabled: true
+# The remaining two (subagent / agent-team) are services, not tool providers; a
+# tool cannot reach them without tool-subagent / tool-agent-team, both disabled.
+
+# --- agent presets (web/desktop bundles only) --------------------------------
+# MEASURED 2026-12-11: the web app mounts agent-preset-registry with four presets
+# (standard/ptc/minimal/cordis) whose plugin lists RE-DECLARE tool-pwsh, tool-fs,
+# tool-web, tool-subagent, ... inside their own scope. Disabling the top-level row
+# does not touch those, so a candidate session on the web app had 40 tools
+# including pwsh/read/write/edit/subagent. Disable the registry and every preset
+# so only the top-level (all disabled) + exam gateway registrations remain.
+- id: agent-preset-registry
+  disabled: true
+- id: preset-standard
+  disabled: true
+- id: preset-ptc
+  disabled: true
+- id: preset-minimal
+  disabled: true
+- id: preset-cordis
+  disabled: true
+
+# --- web-app tool/service rows that register tools ---------------------------
+# MEASURED: schedule -> schedule_* tools, office-kit -> office_* tools,
+# cordis-inspect-providers -> cordis_inspect_* tools.
+- id: schedule
+  disabled: true
+- id: office-kit
+  disabled: true
+- id: skill-office
+  disabled: true
+- id: cordis-inspect-providers
+  disabled: true
+
+# --- ids from other bundles (kept for reference; harmless in dsh-base) ------
+# tool-schedule / harness2 / dsh-video live in the web/desktop bundles, not in
+# dsh-base. Disabling a missing id only prints a warning, so they are left out
+# here on purpose to keep `--dump-config` clean.
+
+# --- approvals: fail closed, never auto-approve -----------------------------
+- id: approval
+  config:
+    policy: never
+
+# MEASURED 2026-12-11: with sandbox read-only + approval never, permission-presets
+# failed to activate ("composed sandbox and approval defaults match no preset").
+# The patch `config` REPLACES the row config, so the presets map has to be given
+# in full, including an `exam` preset that matches read-only + never.
+- id: permission
+  config:
+    defaultPreset: exam
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+      exam:
+        sandbox: read-only
+        approval: never
+
+# --- file policy: read-only, dedicated empty workspace -----------------------
+# This only constrains writes through DSH's own sandbox layer; it is NOT the
+# exam boundary. The exam boundary is that no host-facing tool is registered.
+# MEASURED 2026-12-11: `workspaceRoot: ''` makes sandbox-policy FAIL to
+# activate ("workspace root must be an absolute execution-world path"), which
+# cascaded into 12 pending entries. It must be a real absolute path; tools that
+# could use it are all disabled, so this is an empty decoy directory.
+- id: sandbox-policy
+  config:
+    mode: read-only
+    workspaceRoot: '/workspace/.exam-decoy'
+
+# --- default preset: only if a preset-based agent face is loaded -------------
+# If this profile also loads @deepseek-ai/dsh-web-app, point both keys at the
+# exam preset (both must change; selectedDefault wins over default).
+# - id: agent-preset-registry
+#   config:
+#     default: exam
+#     selectedDefault: exam
+
+# --- RC3: no telemetry, settings writes, or host-file Remote surface ---------
+# The candidate browser is an owner Peer, so DSH's non-owner Remote policy does
+# not protect it. Disable these host rows by id instead of relying on UI hiding.
+- id: session-log-deepseek
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+- id: otel
+  disabled: true
+- id: plugin-package-inventory-deepseek
+  disabled: true
+- id: session-title-llm
+  disabled: true
+- id: deepseek-account
+  disabled: true
+- id: web-search-deepseek
+  disabled: true
+- id: web-deepseek-api
+  disabled: true
+- id: web
+  disabled: true
+- id: web-fetch-http
+  disabled: true
+- id: ui-deliverables
+  disabled: true
+- id: settings
+  disabled: true
+- id: config-editor
+  disabled: true
+- id: plugin-manager
+  disabled: true
+- id: hmr
+  disabled: true
+- id: settings-controller
+  disabled: true
+- id: ui-settings-account
+  disabled: true
+- id: ui-account-notifications
+  disabled: true
+- id: mcp-manager
+  disabled: true
+- id: session-log-download
+  disabled: true
+- id: workspace-files
+  disabled: true
+- id: terminal-controller
+  disabled: true
+# DSH UI depends on workspaces. Keep workspace-files and terminal-controller disabled.
+- id: cordis-host-runner
+  disabled: true
+- id: harness-dev-context
+  disabled: true
+- id: plugin-inventory
+  disabled: true
+- id: job-controller
+  disabled: true
+- id: message-feedback
+  disabled: true
+- id: open-in-app
+  disabled: true
+- id: directory-picker
+  disabled: true
+- id: ui-file-actions
+  disabled: true
+- id: ui-open-in-app
+  disabled: true
+- id: subagent
+  disabled: true
+- id: agent-team
+  disabled: true
+- id: ptc-runtime
+  disabled: true
+- id: workflow-ptc
+  disabled: true
+- id: subagent-spawn-in-process
+  disabled: true
+- id: subagent-fork-in-process
+  disabled: true
+
+# --- five-model exam roster -------------------------------------------------
+# The account route is disabled so the selector contains exactly the five exam
+# models below. DeepSeek Flash is served by the existing Qwen-compatible route;
+# the account-only DeepSeek V4 Pro must not appear as a sixth choice.
+- id: llm-deepseek-account
+  disabled: true
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      stepfun:
+        displayName: StepFun
+        apiKeyEnv: STEPFUN_API_KEY
+        api: openai-completions
+        baseURL: https://api.stepfun.com/step_plan/v1
+        compat:
+          supportsDeveloperRole: false
+          maxTokensField: max_tokens
+        models:
+          - id: step-5-preview
+            name: Step 5 Preview
+            contextWindow: 1024000
+            maxTokens: 65536
+            input:
+              - text
+              - image
+            reasoningEfforts:
+              low: low
+              medium: medium
+              high: high
+      quen:
+        displayName: 千问
+        apiKeyEnv: QUEN_API_KEY
+        api: openai-completions
+        baseURL: https://ws-z8xjzxz57507k4n1.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+        models:
+          - id: deepseek-v4.1-flash-1017
+            name: DeepSeek-V4.1-Flash
+          - id: qwen4-max
+            name: Qwen4-Max
+          - id: qwen3.8-flash
+            name: Qwen3.8-Flash
+      codingplan:
+        displayName: 火山
+        apiKeyEnv: CODINGPLAN_API_KEY
+        api: openai-completions
+        baseURL: https://ark.cn-beijing.volces.com/api/coding/v3
+        models:
+          - id: kimi-k3-1-pro-261024
+            name: Kimi K3.1 Pro
+            contextWindow: 1048576
+            maxTokens: 131072

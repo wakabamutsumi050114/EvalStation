@@ -1,0 +1,14 @@
+# dsh-exam-gateway is a PLUGIN, not a bundle: do not mount it from here.
+#
+# The gateway must always carry the candidate's session id, and the session id is
+# the security boundary, so it is inserted by the *profile* patch layer
+# (`~/.dsh/profiles/exam/cordis.patch.yml`), which the installer regenerates per
+# candidate with `sessionId: '<id>'`.
+#
+# This file used to insert the gateway with `sessionId: ''` as a bundle layer.
+# Measured on 2026-12-11 with `dsh --profile exam --dump-config`: because the
+# installer ALSO listed this package under `dsh.profile.bundles`, the composed
+# tree contained two exam-gateway entries (one with an empty session id). The
+# installer now lists only `@deepseek-ai/dsh-base` as a bundle, so this file is
+# intentionally a no-op.
+[]

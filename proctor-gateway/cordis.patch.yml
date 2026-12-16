@@ -1,0 +1,4 @@
+# dsh-proctor-gateway is a PLUGIN, not a bundle: do not mount it from here.
+# The profile patch layer (`<DSH_HOME>/profiles/proctor/cordis.patch.yml`) mounts
+# it with the candidate session list bound in config. Intentionally a no-op.
+[]

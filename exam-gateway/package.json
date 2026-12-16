@@ -1,0 +1,21 @@
+{
+  "name": "dsh-exam-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Exam-mode tool gateway: every file/command operation is routed into an OpenSandbox exam sandbox via examctl. No host execution path exists.",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "meta": {
+    "title": "Exam Gateway",
+    "description": "Restricted tool surface for exam sessions: exec/read/write/status/submit, all inside the candidate sandbox."
+  },
+  "license": "MIT"
+}

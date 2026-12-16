@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "name": "rc4-demo",
+  "mode": "simulation",
+  "package": "packages/demo-task-2026",
+  "duration_minutes": 30,
+  "concurrency": 2,
+  "base_port": 56299,
+  "candidates": [
+    {
+      "id": "rc4-demo-01",
+      "credential_ref": "",
+      "model": "",
+      "reasoning_effort": "",
+      "simulated_behavior": "normal"
+    },
+    {
+      "id": "rc4-demo-02",
+      "credential_ref": "",
+      "model": "",
+      "reasoning_effort": "",
+      "simulated_behavior": "abnormal"
+    }
+  ],
+  "proctor": {
+    "enabled": true,
+    "credential_ref": "",
+    "auto_cut": true
+  },
+  "reminders_minutes": [30, 10, 5],
+  "deadline_policy": "seal_partial",
+  "resources": {
+    "min_free_memory_gib": 1.0,
+    "estimated_memory_gib_per_candidate": 0.5
+  },
+  "output_dir": "reports/rc4/demo-example"
+}

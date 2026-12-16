@@ -1,0 +1,16 @@
+{
+  "name": "dsh-profile-exam",
+  "private": true,
+  "description": "Exam-mode DSH profile: sandbox-only tool surface (dsh-exam-gateway). No host filesystem/command/network tools.",
+  "dependencies": {
+    "dsh-exam-gateway": "link:../exam-gateway"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app"
+      ]
+    }
+  }
+}

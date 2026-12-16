@@ -1,0 +1,21 @@
+{
+  "name": "dsh-proctor-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only proctor gateway for DSH exam sessions. Exposes monitoring + flag + cut/terminate tools ONLY. It has no tool that can write into a candidate sandbox or a candidate conversation (by construction: examctl verbs are limited to status/cat).",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "meta": {
+    "title": "Proctor Gateway",
+    "description": "AI proctor surface: status/audit/read/page for observation, flag for annotations, cut/terminate for intervention. No sandbox write path."
+  },
+  "license": "MIT"
+}

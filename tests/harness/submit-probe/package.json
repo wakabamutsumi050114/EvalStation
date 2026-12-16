@@ -1,0 +1,7 @@
+{
+  "name": "dsh-submit-probe",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "TEST ONLY: drives exam_write/read/status/submit through the real gateway."
+}

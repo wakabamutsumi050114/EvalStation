@@ -1,0 +1,108 @@
+# OpenSandbox server configuration - exam environment (Docker backend)
+# Basis: server/configuration.md + docs/releases/1.2.1 (tag release-1.2.1)
+# Load with: SANDBOX_CONFIG_PATH=<this file> opensandbox-server
+#
+# Fail-closed policy: never relax a key here just to make startup succeed. Any
+# relaxation must be recorded in reports/ with a justification.
+#
+# Image tags: verified by actually pulling on this host (2026-11-28):
+#   docker.io/opensandbox/execd:v1.1.0   -> pulled OK
+#   docker.io/opensandbox/egress:v1.1.7  -> pulled OK
+# The umbrella tag `<component>:release-1.2.1` does NOT exist for these two
+# components; the v1.1.x tags in upstream example.config.toml are the real ones.
+# IMPORTANT: `docker manifest inspect` is unusable on this host (it fails even
+# for hello-world), so image availability must always be verified with `docker pull`.
+#
+# NOTE: this file must stay UTF-8 WITHOUT BOM. tomllib.load() is handed a binary
+# handle by the server and does not strip a BOM, which makes the server abort
+# before it binds a socket.
+
+[server]
+# Bind the WSL loopback only. Do NOT let this fall back to the default 0.0.0.0:
+# the default would expose the lifecycle API on every interface, and the
+# server-proxied data path is exempt from API-key checks.
+host = "127.0.0.1"
+port = 18123
+# Upper bound for the `timeout` field of create requests (seconds).
+# Exam budget is 7200s; leave 30 minutes of headroom.
+max_sandbox_timeout_seconds = 9000
+# api_key is injected via OPENSANDBOX_SERVER_API_KEY (config.py gives the env var
+# precedence over this file), so the secret never lands in a readable config.
+# NOTE (verified against 1.2.1 source): the server does NOT refuse to start when
+# the key is empty, and auth.py treats "no key configured" as "no auth". The
+# runtime assertion "no key => 401" must therefore be tested explicitly.
+
+[runtime]
+type = "docker"
+execd_image = "opensandbox/execd:v1.1.0"
+
+[docker]
+# bridge is required for networkPolicy; host/none/pasta/slirp4netns/自定义网络 all 400.
+network_mode = "bridge"
+publish_host = "127.0.0.1"
+port_range_min = 41000
+port_range_max = 41600
+# Drop dangerous capabilities. NOTE: this is a blacklist, not a whitelist - the
+# container still keeps the Docker defaults (CHOWN, DAC_OVERRIDE, FOWNER, FSETID,
+# KILL, SETGID, SETUID, SETPCAP, NET_BIND_SERVICE, SYS_CHROOT, SETFCAP) and runs
+# as root. See docs/05 section A1.
+drop_capabilities = [
+  "AUDIT_WRITE", "MKNOD", "NET_ADMIN", "NET_RAW", "SYS_ADMIN",
+  "SYS_MODULE", "SYS_PTRACE", "SYS_TIME", "SYS_TTY_CONFIG",
+]
+no_new_privileges = true
+# Process cap per sandbox (per-sandbox `pids` is not an SDK field; this is the
+# only knob). 4096 is the upstream default and far too generous for an exam.
+pids_limit = 256
+# Keep Docker's default seccomp profile. Do NOT set "unconfined".
+seccomp_profile = ""
+# Server-injected bind mounts BYPASS the [storage] allowlist: must stay empty.
+sandbox_binds = []
+sandbox_env = {}
+
+[storage]
+# [] = reject every host bind mount (1.2.1: empty list -> any() False ->
+# 400 HOST_PATH_NOT_ALLOWED). Files travel through the SDK, never through mounts.
+allowed_host_paths = []
+
+[egress]
+# The egress sidecar is attached ONLY when a create request carries a
+# networkPolicy. examctl always sends one with defaultAction=deny.
+image = "opensandbox/egress:v1.1.7"
+# dns = name filtering only (direct-IP dialing escapes). dns+nft adds the kernel
+# nftables default-deny. This key is the difference between "controlled" and
+# "not controlled"; it must never fall back to the default.
+mode = "dns+nft"
+readiness_timeout_seconds = 60.0
+disable_ipv6 = true
+
+[ingress]
+# Docker backend supports direct only.
+mode = "direct"
+
+[store]
+type = "sqlite"
+path = "~/.opensandbox/opensandbox.db"
+
+[log]
+level = "INFO"
+
+[renew_intent]
+enabled = false
+
+# ---------------------------------------------------------------------------
+# Disk quota (release-1.2.1):
+#   resource.disk maps to Docker storage_opt size and only takes effect when the
+#   storage driver supports project quota (xfs + prjquota); otherwise the server
+#   rejects create with 400. WSL2's default overlay2-on-ext4 usually does not
+#   support it. See scripts/setup-wsl.sh --xfs-dataroot.
+#   On a host where the quota cannot take effect, do NOT claim the limit works:
+#   record it as not enforced in reports/.
+#
+# Operator egress floor (deny.always / allow.always / reachable.ports.cap):
+#   NOT configured here. Those overlays are files inside the egress image / pod
+#   mounts; in Docker mode 1.2.1 has no TOML key for them. The consequence is
+#   that the per-sandbox default-deny policy is the only packet-level control.
+#   Mitigation in this project: assert the nft table content after create
+#   (see src/examctl/netverify.py) instead of trusting the sidecar health probe.
+# ---------------------------------------------------------------------------
