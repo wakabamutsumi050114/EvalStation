@@ -60,11 +60,16 @@ def operate(queue,body):
                     raise ValueError("请重新核对配置和发送次数。")
                 if not gateway.ready(queue.root,p):
                     raise ValueError("请先运行 Manage-Keys.cmd，录入此服务的专用密钥。")
-                prompt,key=quick.make(body.get("seed"))
+                quiz = body.get("quiz", "night")
+                if quiz not in ("night", "desk"):
+                    raise ValueError("请选择内置轻量试卷。")
+                maker = quick.make if quiz == "night" else quick.make_desk
+                grader = quick.grade if quiz == "night" else quick.grade_desk
+                prompt,key=maker(body.get("seed"))
                 budget=gateway.Budget(p)
                 try:
                     reply=budget.ask(prompt,time.monotonic()+95,threading.Event())
-                    result=quick.grade(key,reply)
+                    result=grader(key,reply)
                     return dict(ok=True,model=p["name"],usage=budget.stats(),result=result)
                 except gateway.Halt as exc:
                     return dict(ok=False,usage=budget.stats(),error=dict(code=exc.code,message=gateway.ERRORS[exc.code]))

@@ -1,28 +1,24 @@
 #!/usr/bin/env bash
 # setup-wsl.sh - one-time setup inside WSL2 Ubuntu-24.04 (trusted control plane).
 #
-# Does NOT install system packages without being told to. Two explicit opt-ins:
-#   --install-os-packages   apt-get install python3-venv etc.
-#   --xfs-dataroot [SIZE]   create an XFS loopback with prjquota and point Docker
-#                           at it (required for per-sandbox disk quota on WSL2)
-#
+# System package installation requires --install-os-packages.
+# Disk format and Docker storage management are outside installer scope.
 # Everything it changes is printed and appended to reports/setup-<timestamp>.log.
 set -euo pipefail
+
+INSTALL_OS=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --install-os-packages) INSTALL_OS=1; shift ;;
+    --xfs-dataroot) echo "Disabled: configure disk quotas separately. No disk changes made." >&2; exit 2 ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG_DIR="$PROJECT_DIR/reports"
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/setup-$(date +%Y%m%d-%H%M%S).log"
-
-INSTALL_OS=0
-XFS_SIZE=""
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --install-os-packages) INSTALL_OS=1; shift ;;
-    --xfs-dataroot) XFS_SIZE="${2:-30G}"; shift 2 ;;
-    *) echo "unknown argument: $1" >&2; exit 2 ;;
-  esac
-done
 
 log() { echo "$*" | tee -a "$LOG"; }
 run() { log "+ $*"; "$@" 2>&1 | tee -a "$LOG"; }
@@ -56,27 +52,6 @@ if [[ "$INSTALL_OS" == "1" ]]; then
   run sudo apt-get install -y python3-venv python3-pip rsync curl
 else
   log "--- skipping apt (pass --install-os-packages to enable) ---"
-fi
-
-# ------------------------------------------- 2. optional XFS docker dataroot
-if [[ -n "$XFS_SIZE" ]]; then
-  log "--- creating XFS loopback data-root ($XFS_SIZE) for project quotas ---"
-  DATA_ROOT="/var/lib/docker-xfs"
-  IMG="/var/lib/docker-xfs.img"
-  if mountpoint -q "$DATA_ROOT"; then
-    log "already mounted at $DATA_ROOT; skipping"
-  else
-    command -v mkfs.xfs >/dev/null || run sudo apt-get install -y xfsprogs
-    sudo mkdir -p "$DATA_ROOT"
-    [[ -f "$IMG" ]] || sudo truncate -s "$XFS_SIZE" "$IMG"
-    sudo mkfs.xfs -f -m reflink=1,prjquota=1 "$IMG"
-    sudo mount -o loop,prjquota "$IMG" "$DATA_ROOT"
-    echo "$IMG $DATA_ROOT xfs loop,prjquota 0 0" | sudo tee -a /etc/fstab >/dev/null
-    log "mounted $IMG at $DATA_ROOT (prjquota on)"
-    log "NOTE: point Docker at it by setting /etc/docker/daemon.json {\"data-root\":\"$DATA_ROOT\"} and restarting docker."
-  fi
-else
-  log "--- not creating XFS data-root (pass --xfs-dataroot 30G to enable disk quotas) ---"
 fi
 
 # ------------------------------------------------------ 3. python env + SDK

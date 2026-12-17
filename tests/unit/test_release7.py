@@ -144,7 +144,7 @@ class Packaging(unittest.TestCase):
     def test_quick_menu_does_not_touch_wsl(self):
         with patch("builtins.input", return_value="3"), patch.object(first_run, "detect_quick", return_value={"passed":True}), patch.object(first_run, "launch", return_value=0) as launch, patch.object(first_run, "probe") as probe:
             self.assertEqual(first_run.welcome(), 0)
-            launch.assert_called_once_with("--models")
+            launch.assert_called_once_with("--lite")
             probe.assert_not_called()
 
     def test_sandbox_requires_explicit_selection(self):

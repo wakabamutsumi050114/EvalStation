@@ -1,4 +1,6 @@
-# 升级到 v0.1.0-beta.1
+# 升级到 v0.2.0-beta.1
+
+**便携版请先看这里。** 完整解压后双击根目录的「启动考试.cmd」，直接选 3 做轻量 API 测评。选 4 检测并按需安装沙箱，选 5 管理密钥，选 6 准备 ARC。无需单独安装 Windows Python。仅在需要执行下列旧入口或源码命令时进入 app 文件夹，使用 runtime/python/python.exe 代替系统 python。下文提到的 Setup-EvalStation.cmd 是旧向导，其编号与根目录菜单不同。
 
 独立 API 模型需在新版重新注册，密钥与目录绑定。勿复制之前的 state 或临时考生目录。
 

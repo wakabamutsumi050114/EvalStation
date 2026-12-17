@@ -67,3 +67,39 @@ get('load').click();
 assert.equal(get('demo-result').hidden,true);
 assert.equal(get('export').disabled,true);
 console.log('PASS page handlers: isolated demo, invalid JSON, manual scoring, export and paper change');
+
+// Standalone page: importing never submits an answer or replaces it on failure.
+get('seed').value='260415';
+get('load').click();
+const importFile=async(name,text,size=128)=>{
+ get('file').files=[{name,size,text}];
+ await get('file').onchange();
+};
+const valid=JSON.stringify(response);
+get('answer').value='my draft';
+get('answer').oninput();
+assert.match(get('check').textContent,/无法解析/);
+await importFile('wrong.json',async()=>JSON.stringify({...response,paper:'N1-260416'}));
+assert.match(get('check').textContent,/卷号不符/);
+assert.equal(get('answer').value,'my draft');
+await importFile('large.txt',async()=>valid,65537);
+assert.match(get('check').textContent,/64 KiB/);
+assert.equal(get('answer').value,'my draft');
+let resolve;
+const pending=importFile('slow.json',()=>new Promise(r=>{resolve=r}));
+get('answer').value='new draft';
+get('answer').oninput();
+resolve(valid);
+await pending;
+assert.equal(get('answer').value,'new draft');
+await importFile('answer.txt',async()=>valid);
+assert.equal(get('answer').value,valid);
+assert.match(get('check').textContent,/格式正确/);
+assert.equal(get('export').disabled,true);
+get('who').value='模型 B';
+get('grade').click();
+assert.match(get('message').textContent,/100 \/ 100/);
+get('export').click();
+assert.deepEqual(JSON.parse(await exportBlob.text()).results,
+ [{model:'模型 B',parts:[25,25,25,25],total:100}]);
+console.log('PASS import, draft protection, file limits, delayed reads and export');

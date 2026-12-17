@@ -9,3 +9,7 @@ Copyright (c) 2026 EvalStation Contributors。可授权的项目原创代码、�
 - 使用者自行添加的试卷、图像、代码和评分资料须独立核实分发权。勿提交真实凭据、答卷、会话记录和运行目录。
 
 两套 ARC 包保留上游许可和来源说明。5 题版取自公开评估集的子集，120 题版覆盖整个公开评估集。二者均移除测试输出，添加本地辅助工具。上游数据不改授 MIT。
+
+## Windows x64 便携包
+
+上文“自行取得 Python”仅适用于源码版。便携版随附 [CPython 3.14.11 Windows embeddable package (64-bit)](https://www.python.org/downloads/release/python-31411/)，逐文件原样解压到 app/runtime/python。原始压缩包 SHA-256 为 `52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964`。Python Software Foundation 及第三方版权、使用与再分发条款见该目录的 LICENSE.txt，保留全部随附声明。项目 MIT 许可不适用于这些运行库。运行时不含项目所需的 WSL Linux 依赖。

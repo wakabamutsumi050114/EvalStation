@@ -22,7 +22,7 @@ import tarfile
 import zipfile
 from typing import Iterable, Iterator
 
-SCANNER_VERSION = "1.0.0"
+SCANNER_VERSION = "1.0.1"
 MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 20000
 MAX_ARCHIVE_ENTRY_BYTES = 32 * 1024 * 1024
@@ -185,7 +185,7 @@ def _scan_archive(path: Path, root: Path, depth: int = 0) -> tuple[list[dict], l
     return findings, skipped, entries_seen
 
 
-def _git_blobs(repo: Path) -> Iterator[tuple[str, str, bytes]]:
+def _git_blobs(repo: Path, skipped: list[str]) -> Iterator[tuple[str, str, bytes]]:
     # Read object names without printing object contents. `git cat-file --batch`
     # is fed only object ids generated locally by Git.
     rev_list = subprocess.run(
@@ -193,7 +193,7 @@ def _git_blobs(repo: Path) -> Iterator[tuple[str, str, bytes]]:
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False,
     )
     if rev_list.returncode != 0:
-        return
+        raise OSError("git rev-list failed")
     objects = []
     for raw in rev_list.stdout.splitlines():
         parts = raw.split(b" ", 1)
@@ -211,25 +211,33 @@ def _git_blobs(repo: Path) -> Iterator[tuple[str, str, bytes]]:
             proc.stdin.write(oid.encode("ascii") + b"\n")
             proc.stdin.flush()
             header = proc.stdout.readline().split()
-            if len(header) != 3:
-                continue
-            _kind, size_raw, _actual_oid = header
+            if len(header) != 3 or header[0] != oid.encode("ascii") or not header[2].isdigit():
+                raise OSError("incomplete git object header")
+            _, kind, size_raw = header
             size = int(size_raw)
-            if size > MAX_FILE_BYTES or _kind != b"blob":
-                # Drain the object so the stream stays aligned.
+            keep = kind == b"blob" and size <= MAX_FILE_BYTES
+            if kind == b"blob" and not keep:
+                skipped.append(f"git:{oid}: too_large")
+            if keep:
+                data = proc.stdout.read(size)
+                if len(data) != size:
+                    raise OSError("incomplete git object")
+            else:
                 remaining = size
                 while remaining:
                     chunk = proc.stdout.read(min(1024 * 1024, remaining))
                     if not chunk:
-                        break
+                        raise OSError("incomplete git stream")
                     remaining -= len(chunk)
-                continue
-            data = proc.stdout.read(size)
-            proc.stdout.read(1)  # trailing newline
-            yield oid, "git_blob", data
+            if proc.stdout.read(1) != b"\n":
+                raise OSError("missing git object separator")
+            if keep:
+                yield oid, "git_blob", data
     finally:
         proc.stdin.close()
-        proc.wait()
+        proc.stdout.close()
+        if proc.wait() != 0:
+            raise OSError("git cat-file failed")
 
 
 def scan_path(root: Path, include_entropy: bool = True, git_history: bool = False) -> dict:
@@ -276,8 +284,10 @@ def scan_path(root: Path, include_entropy: bool = True, git_history: bool = Fals
             area_counts[f"{area}:{rule}"] += count
             rule_counts[rule] += count
 
+    history_blobs = 0
     if git_history:
-        for oid, _kind, data in _git_blobs(root):
+        for oid, _kind, data in _git_blobs(root, skipped):
+            history_blobs += 1
             counts, lines, length = scan_bytes(data, include_entropy=include_entropy)
             if not counts:
                 continue
@@ -300,6 +310,7 @@ def scan_path(root: Path, include_entropy: bool = True, git_history: bool = Fals
         },
         "summary": {
             "files_seen": files_seen,
+            "history_blobs": history_blobs,
             "bytes_seen": bytes_seen,
             "findings": len(findings),
             "rule_counts": dict(sorted(rule_counts.items())),
@@ -323,7 +334,11 @@ def main(argv: list[str] | None = None) -> int:
     if not root.exists():
         print(f"ERROR: path does not exist: {root}", file=sys.stderr)
         return 2
-    report = scan_path(root, include_entropy=not args.no_entropy, git_history=args.git_history)
+    try:
+        report = scan_path(root, include_entropy=not args.no_entropy, git_history=args.git_history)
+    except OSError:
+        print("ERROR: scan incomplete. Check repository, Git and file access.", file=sys.stderr)
+        return 2
     text = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

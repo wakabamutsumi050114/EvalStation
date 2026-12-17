@@ -1,42 +1,41 @@
 # EvalStation
 
-**v0.1.0-beta.1 · 用同一份试卷比较不同 AI 的表现。**
+**v0.2.0-beta.1 · 给不同的 AI 发同一份试卷，比较它们的表现。**
 
-在浏览器中手动出题、接入模型 API 自动评分，或在隔离沙箱里组织带工具的考试。首次使用建议先拿到一份示例成绩。
+[下载 Windows x64 便携版](https://github.com/wakabamutsumi050114/EvalStation/releases/download/v0.2.0-beta.1/EvalStation-v0.2.0-beta.1-windows-x64.zip)　·　[只下载浏览器小测](https://github.com/wakabamutsumi050114/EvalStation/releases/download/v0.2.0-beta.1/Start-Here.html)
 
-## 30 秒试评分
+## 第一次用，打开哪个文件？
 
-1. 将 ZIP 解压到一个新文件夹，双击 [Start-Here.html](Start-Here.html)。
-2. 点「用示例试评分」，应看到 **100 分**。整个过程离线完成，不用密钥，示例不进入对比表。
-3. 想测自己的模型时，只复制题面到新对话。将模型的 JSON 答案贴回页面，填入模型名并评分。保留相同卷号再测下一个模型，关闭前导出结果。
+**想自动考 AI**，下载 Windows x64 便携版，完整解压到本机新文件夹，双击 **启动考试.cmd**。包内自带独立 Python，原先装的 Python 3.8 可以保留。不要在压缩包里直接运行。GitHub 的 Source code 是源码，不含运行时。
 
-## 按你的使用方式选择入口
+**想用聊天窗口做题**，下载 Start-Here.html，双击打开。复制题面发给 AI，把回答粘贴或导入，填入模型名后点「评分并加入对比」。不要上传整个网页，里面有评分逻辑。
 
-| 目标 | 打开 | 需要准备 |
+| 启动菜单 | 想做的事 | 还要准备什么 |
 |---|---|---|
-| 手动给聊天模型出题 | Start-Here.html | 浏览器即可 |
-| 看一个免费评分样例 | Try-Offline.cmd | Windows、Python 3.11+ |
-| 按用途选择或检查依赖 | Setup-EvalStation.cmd | Windows，自动模式需要 Python 3.11+ |
-| 自动发一份试卷 | Start-API.cmd | Windows、Python 3.11+、浏览器、可用接口 |
-| 带工具的正式考试 | 向导选 4，再选 5 用 API 或选 3 用 DSH | 另需 PowerShell、WSL 2、Docker、OpenSandbox。DSH 模式另需 DSH、Node、Chrome |
-| 选考 ARC 5 题或 120 题 | Prepare-ARC.cmd | 另备[上游公开数据](docs/15-ARC-AGI-2公开题库考试.md)。首次正式考试推荐自带评分器的《零点放映室》 |
+| 1 手动测评 | 用聊天窗口考《夜班调度》 | 浏览器 |
+| 2 离线体验 | 看评分示例，确认程序能跑 | 不需要密钥或模型 |
+| 3 轻量 API | 自动发题、判分、比较结果 | 可用模型接口和浏览器，无需 Docker、WSL 或 DSH |
+| 4 正式沙箱 | 带工具考试、封存、验卷和清理 | WSL 2、Docker、OpenSandbox，DSH 路线另需 DSH、Node 和 Chrome |
+| 5 密钥管理 | 保存或移除本机密钥 | 先在模型页保存配置 |
+| 6 准备 ARC | 为 5 题和 120 题版导入评分资料 | [上游数据](docs/15-ARC-AGI-2公开题库考试.md) |
 
-远程 API 会接收题目和必要的作答数据，可能收费。先运行 Check-API.cmd 做模拟自检。通过后在终端查看本机控制码，在模型页保存配置。仅在 Manage-Keys.cmd 录入专用密钥。预检不验证余额。请在供应商处另设预算。
+## 用自己的模型自动考一次
 
-## 把首次检查交给 Agent
+1. 选 3，保持终端开启。在本机网页输入启动窗口的 16 位控制码。不要在网页粘贴 API Key。
+2. 填名称、协议、可信接口地址和模型 ID，保存模型。远程服务请再双击启动考试.cmd，选 5，核对域名后录入专用密钥。回网页点刷新。本地兼容端点不需要密钥。
+3. 勾选一个模型。选《夜班调度》测逻辑和排程，选《值班简报》测阅读和信息提取。核对地址、卷号和费用，输入“发送一次”确认。
+4. 查看总分与分项。保持试卷和卷号不变再测另一个模型。关闭前导出成绩。
 
-> 先读 AGENTS.md，在当前目录跑免费离线示例。只汇报示例得分和下一步。若为 Windows，顺便检查 API 小测的启动条件。不要安装、读密钥、启动真实模型或改变系统设置。
+轻量模式每次确认只提交一次文本请求，模型回答按 JSON 判分。不会运行答卷里的代码，也不提供文件操作。要考工具使用请切换到沙箱。远程服务会接收题面，调用可能收费。请在服务商侧设置预算。启动检查通过不保证余额或接口可用。
 
-## 验证范围
+## 交给 Agent
 
-此 Beta 完成了离线自动化与模拟流程复核。全新 Windows 安装、真实供应商调用、真实 WSL 沙箱全流程仍待本版实机验收。正式模式仅供可信本地单用户试用。不要开放到公网、上传私密题目或将整个项目提供给考生。模拟成绩、单次小测和沙箱成绩应分别解读。
+> 请阅读 AGENTS.md，帮我准备一次轻量 API 测评。先诊断，不要安装、读取密钥或调用模型。告诉我测试入口和下一步。如果确实需要安装，先说明要动什么，等我同意后再进行，并复查结果。
 
-[使用与排错](README.zh-CN.md) · [安装](docs/19-Setup.md) · [验收步骤](验收说明.md) · [升级](MIGRATION.md) · [安全说明](SECURITY.md) · [更新记录](CHANGELOG.md)
+便携版根目录含操作指引，源码版需要自行准备 Python 3.11+。如需正式沙箱，请明确选择独立 API 或 DSH。详见 [安装计划](docs/portable-agent.md) 和 [安装向导](docs/19-Setup.md)。
 
-## Quick start
+## 测试范围
 
-Extract the ZIP and open **Start-Here.html** in a browser for a Chinese-language offline scoring demo. Send only the generated question text to a fresh chat. On Windows with Python 3.11+, use **Setup-EvalStation.cmd** to choose a mode. The direct API quiz needs no Docker or DSH. Paid calls require a configured provider. Live provider and sandbox testing is pending for this beta.
+本版已在 Linux 验证离线评分、模拟 API 和安装计划逻辑。Windows 实机启动、凭据存储、真实供应商调用与 WSL 安装仍待验证。仅供可信单用户本机测试，不要将控制台暴露到公网。请保留旧版本并独立解压，勿复制凭据或运行状态。
 
-## 许可
-
-EvalStation Contributors 对有权授权的原创代码、文档和随包原创试卷采用 [MIT](LICENSE)。ARC-AGI-2 数据沿用 Apache-2.0。参见[第三方材料及修改说明](THIRD-PARTY.md)。
+[使用与排错](README.zh-CN.md) · [验收步骤](验收说明.md) · [升级](MIGRATION.md) · [安全说明](SECURITY.md) · [更新记录](CHANGELOG.md) · [第三方许可](THIRD-PARTY.md)

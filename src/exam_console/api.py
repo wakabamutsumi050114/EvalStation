@@ -786,3 +786,13 @@ class ConsoleApi:
 
 
 __all__ = ["ApiError", "ConsoleApi", "RawResponse", "Request"]
+
+
+class LiteApi:
+    """Only model management and fixed single-turn quizzes. No sandbox service."""
+    models_control = ConsoleApi.models_control
+
+    def __init__(self, root: Path):
+        from .race import Race
+        self.batch = BatchService(root, answers_root=root / "answers")
+        self.races = Race(root, self.batch.active)

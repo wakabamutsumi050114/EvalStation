@@ -1,4 +1,6 @@
-# EvalStation v0.1.0-beta.1 使用与排错
+# EvalStation v0.2.0-beta.1 使用与排错
+
+**便携版请先看这里。** 完整解压后双击根目录的「启动考试.cmd」，直接选 3 做轻量 API 测评。选 4 检测并按需安装沙箱，选 5 管理密钥，选 6 准备 ARC。无需单独安装 Windows Python。仅在需要执行下列旧入口或源码命令时进入 app 文件夹，使用 runtime/python/python.exe 代替系统 python。下文提到的 Setup-EvalStation.cmd 是旧向导，其编号与根目录菜单不同。
 
 [首次使用](README.md) · [安装步骤](docs/19-Setup.md) · [统一验收](验收说明.md) · [安全说明](SECURITY.md)
 
@@ -6,9 +8,23 @@
 
 先打开 Start-Here.html，点「用示例试评分」。正式比较时把同一份题面分别发到两个新对话。每次把 JSON 答案粘贴回来，填写模型与版本并加入对比。换卷或关闭前导出 JSON。不要上传整个 HTML，它包含判分逻辑。
 
+## 电脑只有 Python 3.8，或者没有 Docker
+
+浏览器小测无需配置环境。文件导入只接受本卷回答（UTF-8 JSON 或 TXT，最多 64 KiB、16,384 字符）。成绩导出文件不含答卷，不能用作回答。页面不会自动向 AI 发送题目。
+
+已有 Python 3.8+ 可用命令行做本地出题和判分。在完整包目录打开 Windows CMD，执行第一条命令，只把生成的题面交给模型。将回答保存为 UTF-8 的 response.json，再运行第二条。
+
+```bat
+python -B scripts/evalstation.py --paper 260415
+python -B scripts/evalstation.py --grade-stdin 260415 < response.json
+```
+
+两次用同一卷号。结果中的 parts 依次是订单筛选、任务排程、库存追踪和规则迁移。格式错误或卷号不符时返回 FORMAT，不计成绩。旧版本仅用于已有环境的离线兼容，无需特意安装旧版。API 与沙箱仍需 Python 3.11+。
+
 ## Windows 自动测评
 
-- 双击 Setup-EvalStation.cmd。选 1 打开浏览器，选 2 看离线评分，选 3 检查并打开 API 小测，选 4 检查正式沙箱，选 5 导入 ARC 资料。无 Python 可直接使用 HTML。
+- 未找到 Python 3.11+ 时，Setup-EvalStation.cmd 提供简化菜单，按 1 直接打开网页，按 D 尝试离线示例。
+- 有 Python 3.11+ 时双击 Setup-EvalStation.cmd。选 1 打开浏览器，选 2 看离线评分，选 3 检查并打开 API 小测，选 4 检查正式沙箱，选 5 导入 ARC 资料。无 Python 可直接使用 HTML。
 - 单次 API 测评可直接打开 Start-API.cmd。保留终端窗口，输入本轮控制码。填模型名、协议、可信基址和模型 ID。远程服务在 Manage-Keys.cmd 录入专用密钥，本地兼容端点无需密钥。返回网页点刷新，选一个模型，核对域名和卷号后输入“发送一次”。实际请求可能收费。
 - 正式考试先准备 WSL 2、Docker 与本项目 OpenSandbox。内置《零点放映室》可直接用于检查评分链路。ARC 在 Prepare-ARC.cmd 准备资料。独立 API 入口使用 Start-API.cmd，原 DSH 流程使用 Start-EvalStation.cmd。完成本地预检，在核对模型、发送目标、限时和额度后再确认开考。
 - 正式过程保持终端和运行服务开启。需要中断时点「停止并收卷」并等待清理。结束后检查主动提交、封存、验卷、评分、销毁和残留检查。仅有冻结事件无法证明考生已经主动交卷。

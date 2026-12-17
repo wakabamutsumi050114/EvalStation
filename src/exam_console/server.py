@@ -48,6 +48,7 @@ CSP = (
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC_FILES = {
     "/mark.svg": ("mark.svg", "image/svg+xml"),
+    "/lite": ("models.html", "text/html; charset=utf-8"),
     "/models": ("models.html", "text/html; charset=utf-8"),
     "/models.js": ("models.js", "application/javascript; charset=utf-8"),
     "/models.css": ("models.css", "text/css; charset=utf-8"),
@@ -139,10 +140,12 @@ class ConsoleServer(ThreadingHTTPServer):
         api: ConsoleApi,
         *,
         verbose: bool = True,
+        lite: bool = False,
     ) -> None:
         super().__init__(address, ConsoleHandler)
         self.api = api
         self.verbose = verbose
+        self.lite = lite
         self.host = address[0]
         self.port = address[1]
         self.allowed_hosts = {
@@ -307,6 +310,13 @@ class ConsoleHandler(BaseHTTPRequestHandler):
                 close=method in WRITE_METHODS,
             )
             self._log(method, raw_path, status, started)
+            return
+
+        if self.server.lite and not (
+            (method == "GET" and raw_path in {"/lite", "/models.js", "/models.css", "/mark.svg", "/favicon.svg"})
+            or (method == "POST" and raw_path == "/api/models")
+        ):
+            self._reject(404, "LITE_ONLY", "轻量模式仅开放模型管理和单次测评。", close=True)
             return
 
         if method in WRITE_METHODS:

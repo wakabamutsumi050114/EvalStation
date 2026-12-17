@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-NODE = ("quick66.mjs", "selector64.cjs", "station-ui.cjs", "examiner-gateway.mjs",
+NODE = ("lite-ui.mjs", "quick66.mjs", "selector64.cjs", "station-ui.cjs", "examiner-gateway.mjs",
         "proctor-frames.mjs", "proctor-gateway-unit.mjs", "proctor-transcript-unit.mjs")
 PYTHON = (("tests/unit", "test*.py"), ("tests/security", "test*.py"),
           ("tests", "test_arc_agi2_package.py"), ("tests", "test_api69.py"))
@@ -18,7 +18,7 @@ PYTHON = (("tests/unit", "test*.py"), ("tests/security", "test*.py"),
 def layout():
     from build_release import included_files
     inventory = {file.relative_to(ROOT).as_posix() for file in included_files(ROOT)[0]}
-    required = {"Start-Here.html", "Try-Offline.cmd", "Setup-EvalStation.cmd", "Check-API.cmd",
+    required = {"启动考试.cmd", "scripts/starter.py", "Start-Here.html", "Try-Offline.cmd", "Setup-EvalStation.cmd", "Check-API.cmd",
                 "Prepare-ARC.cmd", "scripts/prepare_arc.py", "LICENSE", "THIRD-PARTY.md",
                 "Start-API.cmd", "Start-EvalStation.cmd", "Manage-Keys.cmd", "Check-EvalStation.cmd",
                 "README.md", "README.zh-CN.md", "SECURITY.md", "AGENTS.md", "验收说明.md"}
@@ -27,8 +27,8 @@ def layout():
     problems = sorted(required - inventory)
     for name in sorted(inventory):
         p = ROOT / name
-        if name.endswith(".cmd") and "/" not in name and name != "Try-Offline.cmd":
-            if "v0.1.0-beta.1" not in p.read_text(encoding="ascii"):
+        if name.endswith(".cmd") and "/" not in name:
+            if "v0.2.0-beta.1" not in p.read_text(encoding="ascii"):
                 problems.append(name)
         if p.suffix != ".md" or ("/" in name and not name.startswith("docs/")):
             continue

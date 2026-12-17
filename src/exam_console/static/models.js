@@ -3,6 +3,16 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n};
 const bases={openai:'https://api.openai.com/v1',anthropic:'https://api.anthropic.com/v1',gemini:'https://generativelanguage.googleapis.com/v1beta',compatible:'',local:'http://127.0.0.1:11434/v1'};
 let operator='',profiles=[],selected=[],formal=false,pending=null,ticket=null,rows=[],active=null,busy=false;
+const liteOnly=location.pathname==='/lite';
+if(liteOnly){
+ $('formal').hidden=true;$('back').hidden=true;
+ $('heading').textContent='轻量 API 考试';
+ $('intro').textContent='保存模型 → 配置密钥 → 选卷确认。每场只提交一次文本请求，无需 Docker。';
+}
+$('quiz').onchange=()=>{
+ $('quizHint').textContent=$('quiz').value==='desk'?'阅读交接记录，按最新通知提取地点、时刻、数量和负责人。每项 25 分。':'同卷号与离线网页通用。单次文本请求，自动评分，不使用工具。';
+ reset()
+};
 function note(t,bad=false){$('notice').textContent=t;$('notice').className=bad?'bad':''}
 async function post(data,route='models'){
  const r=await fetch('/api/'+route,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Exam-Console':'1'},body:JSON.stringify({...data,operator})});
@@ -32,6 +42,7 @@ function plan(){
 }
 function reset(){ticket=null;$('checks').replaceChildren();plan()}
 function change(on){
+ if(on&&liteOnly)return;
  formal=on;$('lite').setAttribute('aria-pressed',String(!on));$('formal').setAttribute('aria-pressed',String(on));
  $('quick').hidden=on;$('exam').hidden=!on;$('reports').hidden=on;reset();note('')
 }
@@ -85,7 +96,7 @@ $('save').onclick=()=>work(async()=>{
  for(const k of ['name','model','provider','base','effort'])profile[k]=$(k).value.trim();
  const x=await post({action:'register',profile});
  $('name').value='';$('model').value='';await refresh(x.id);
- note(profile.provider==='local'?'已添加本地模型。请确认本机服务已经启动。':'模型已保存。请双击 Manage-Keys.cmd 录入密钥，然后点击刷新。')
+ note(profile.provider==='local'?'已添加本地模型。请确认本机服务已经启动。':'模型已保存。请再打开启动考试.cmd，选 5 录入密钥，然后点击刷新。')
 });
 function config(){return {engine:'api',models:[...selected],expected:picked().map(snapshot),paper:$('paper').value,minutes:Number($('minutes').value)}}
 $('connect').onclick=()=>work(async()=>{reset();await post({action:'service'},'race');note('沙箱服务已连接。请重新预检。')});
@@ -96,10 +107,11 @@ $('check').onclick=()=>work(async()=>{
 });
 $('send').onclick=()=>{
  const list=picked();
+ if(!formal&&!/^[1-9][0-9]{5}$/.test($('seed').value)){note('请先填写六位卷号，首位不能为零。',true);return}
  const phrase=formal?'开考':'发送一次';
- pending={formal,phrase,body:formal?{action:'start',...config(),ticket}:{action:'quick',id:list[0].id,expected:snapshot(list[0]),seed:$('seed').value}};
+ pending={formal,phrase,body:formal?{action:'start',...config(),ticket}:{action:'quick',id:list[0].id,expected:snapshot(list[0]),quiz:$('quiz').value,seed:$('seed').value}};
  $('dialogtitle').textContent=formal?'确认启动正式考试':'确认单次调用';
- $('summary').textContent=(formal?$('paper').value+' · 每场 '+$('minutes').value+' 分钟':'夜班调度 · '+$('seed').value)+'\n\n'+list.map(describe).join('\n\n')+'\n\n请核对接收数据的地址。调用可能产生费用。';
+ $('summary').textContent=(formal?$('paper').value+' · 每场 '+$('minutes').value+' 分钟':$('quiz').selectedOptions[0].text+' · '+$('seed').value)+'\n\n'+list.map(describe).join('\n\n')+'\n\n请核对接收数据的地址。调用可能产生费用。';
  $('phrase').textContent='输入“'+phrase+'”确认';$('accept').value='';$('confirm').showModal();$('accept').focus()
 };
 $('cancel').onclick=()=>$('confirm').close();
@@ -110,8 +122,8 @@ $('go').onclick=()=>{
   reset();note(x.formal?'正在启动，请等待…':'已提交单次请求，请勿刷新…');
   const r=await post({...x.body,confirm:x.phrase},x.formal?'race':'models');
   if(x.formal){if(r.checks)throw Error('开考复检未通过，请重新预检。');note('批次已启动，停止时会先收卷。');await status();return}
-  rows.push({model:r.model,model_id:x.body.expected.model,effort:x.body.expected.effort,...r.result,usage:r.usage});
-  const d=el('div','','item');d.append(el('b',r.model+'　'+r.result.total+' / 100'),el('small',r.result.paper+' · '+r.result.parts.map((n,i)=>['筛选','排程','库存','规则'][i]+' '+n).join(' · ')),el('small',usage(r.usage)));
+  rows.push({quiz:x.body.quiz,model:r.model,model_id:x.body.expected.model,effort:x.body.expected.effort,...r.result,usage:r.usage});
+  const d=el('div','','item');d.append(el('b',r.model+'　'+(x.body.quiz==='desk'?'值班简报':'夜班调度')+'　'+r.result.total+' / 100'),el('small',r.result.paper+' · '+r.result.parts.map((n,i)=>(r.result.categories||['筛选','排程','库存','规则'])[i]+' '+n).join(' · ')),el('small',usage(r.usage)));
   $('results').prepend(d);$('download').disabled=false;note('小测已评分。结果只保留在本页。')
  })
 };
@@ -120,6 +132,7 @@ $('download').onclick=()=>{
  const a=el('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download='EvalStation-quick.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 };
 async function status(){
+ if(liteOnly){plan();return}
  const r=await fetch('/api/race',{cache:'no-store'});if(!r.ok)throw Error('无法读取考场状态。');
  const x=await r.json();active=x.active?x.run.id:null;
  $('progress').hidden=!x.run.id;$('stop').disabled=!active||x.stopping||x.interrupted;

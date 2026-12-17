@@ -23,7 +23,7 @@ from exam_console.model_control import operate
 from exam_console.offline import fixture_service
 from exam_console.race import Race
 from exam_console.server import ConsoleServer
-from exam_console.api import ConsoleApi
+from exam_console.api import ConsoleApi, LiteApi
 
 LOCAL=dict(name="Fixture",provider="local",base="http://127.0.0.1:11434/v1",model="fixture",
            effort="default",tokens=200000,requests=12,output=1024)
@@ -175,6 +175,23 @@ class Cases(unittest.TestCase):
         self.assertTrue(r["profiles"][0]["ready"])
         self.assertNotIn(self.q.operator,json.dumps(r))
 
+        server.lite=True
+        with patch("exam_console.api.build_service", side_effect=AssertionError("unexpected sandbox")):
+            server.api=LiteApi(self.root)
+        server.api.races=self.q
+        with client.open(url+"/lite",timeout=5) as reply:
+            self.assertIn(b'id="quiz"',reply.read())
+        self.assertTrue(send(dict(**self.auth, action="profiles"))["ok"])
+        for path in ("/station", "/models", "/api/race", "/api/examiner", "/api/health"):
+            with self.assertRaises(HTTPError) as blocked:
+                client.open(url+path, timeout=5)
+            with blocked.exception as res:
+                self.assertEqual(res.code,404)
+        with self.assertRaises(HTTPError) as blocked:
+            client.open(Request(url+"/api/race", b""),timeout=5)
+        with blocked.exception as res:
+            self.assertEqual(res.code,404)
+
     def test_pipe_and_quick(self):
         received=[]
         class Handler(BaseHTTPRequestHandler):
@@ -183,7 +200,9 @@ class Cases(unittest.TestCase):
             def do_POST(self):
                 data=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 received.append((self.path,self.headers.get("Authorization"),data))
-                answer=quick.make("260415")[1]
+                prompt=data["messages"][0]["content"]
+                maker=quick.make_desk if prompt.startswith("值班简报") else quick.make
+                answer=maker("260415")[1]
                 time.sleep(.5)
                 out=gw.encode(dict(choices=[dict(message=dict(content=json.dumps(answer)))],usage=dict(total_tokens=99)))
                 self.send_response(200)
@@ -214,6 +233,14 @@ class Cases(unittest.TestCase):
         self.assertEqual(r["usage"]["reported"],99)
         self.assertEqual(len(received),1)
         self.assertEqual(received[0][:2],("/v1/chat/completions",None))
+        with self.assertRaises(ValueError):
+            operate(self.q,dict(body,quiz="invalid",confirm="发送一次"))
+        r=operate(self.q,dict(body,quiz="desk",confirm="发送一次"))
+        self.assertEqual(r["result"]["total"],100)
+        self.assertEqual(r["result"]["paper"],"D1-260415")
+        self.assertEqual(len(received),2)
+        for _,_,packet in received:
+            self.assertNotIn("tools",packet)
         self.assertNotIn(self.q.operator,json.dumps(received))
         self.assertFalse((self.root/"reports").exists())
 

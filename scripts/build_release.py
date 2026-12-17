@@ -18,7 +18,7 @@ import zipfile
 from security_scan import scan_bytes
 
 INCLUDE_FILES = {
-    "LICENSE", "LICENSE.md", "LICENSE.txt", "NOTICE", "NOTICE.txt", "Prepare-ARC.cmd", "CHANGELOG.md",
+    "启动考试.cmd", "LICENSE", "LICENSE.md", "LICENSE.txt", "NOTICE", "NOTICE.txt", "Prepare-ARC.cmd", "CHANGELOG.md",
     "验收说明.md", "RELEASE-CHECKLIST.md", "Try-Offline.cmd", "Start-API.cmd", "Manage-Keys.cmd", "Check-API.cmd", "Start-EvalStation.cmd", "Check-EvalStation.cmd", "Setup-EvalStation.cmd", "Start-Here.html", "THIRD-PARTY.md", ".gitattributes",
     "AGENTS.md", "README.md", "README.zh-CN.md", "MIGRATION.md", "SECURITY.md", ".gitignore", ".env.example",
 }
@@ -277,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--public", action="store_true", help="require a nonempty root license before writing the ZIP, never upload")
     args = parser.parse_args(argv)
     project = args.project.resolve()
-    output = args.output or project / "dist" / "EvalStation-v0.1.0-beta.1.zip"
+    output = args.output or project / "dist" / "EvalStation-v0.2.0-beta.1.zip"
     report_path = args.report or project / "dist" / "release-report.json"
     report = build(project, output, public=args.public)
     report_path.parent.mkdir(parents=True, exist_ok=True)

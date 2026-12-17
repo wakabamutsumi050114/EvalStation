@@ -15,9 +15,17 @@ from exam_console.race import environment, pack_ok, answer_path, listening, idle
 from exam_console.discovery import supports_node
 
 
+def system_tool(name):
+    if os.name != "nt":
+        return name
+    system = Path(os.environ["SystemRoot"]) / "System32"
+    return str(system / {"wsl.exe": "wsl.exe",
+                         "powershell.exe": "WindowsPowerShell/v1.0/powershell.exe"}[name])
+
+
 def probe(*cmd,timeout=12):
     try:
-        p=subprocess.run(list(cmd),cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+        p=subprocess.run([system_tool(cmd[0]), *cmd[1:]],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                          stdin=subprocess.DEVNULL,timeout=timeout)
         return p.returncode==0,p.stdout
     except (subprocess.TimeoutExpired,OSError):
@@ -74,12 +82,12 @@ def detect_quick():
                 passed=ready, model_called=False, real_sandbox=False)
 
 
-def detect():
+def detect(include_dsh=True):
     checks=[]
     def add(code,title,ok,hint):
         checks.append(dict(code=code,title=title,ok=ok,hint="" if ok else hint))
     quick = detect_quick()
-    env=environment()
+    env=environment() if include_dsh else os.environ
     try:
         with tempfile.TemporaryFile(dir=ROOT):
             pass
@@ -92,15 +100,16 @@ def detect():
     except (ValueError,OSError):
         intact=False
     add("paper","零点放映室和评分器",intact,"从完整发行包重新解压。")
-    add("node","DSH 专用 · Node.js · WebSocket 和 Zstandard",supports_node(env),
-        "安装支持这两项的 Node.js 并重新打开窗口。https://nodejs.org/en/download")
-    add("chrome","DSH 专用 · Google Chrome",bool(env.get("EVALSTATION_CHROME")),
-        "安装 Chrome，或指定 EVALSTATION_CHROME。https://www.google.com/chrome/")
-    install=Path(env["DSH_INSTALL_DIR"])
-    found=Path(env["DSH_NODE_EXECUTABLE"]).is_file() and ((install/"lib/bin.js").is_file()
-          or any(x.name=="app.asar" and x.is_file() for x in install.parents))
-    add("dsh","DSH 专用 · DeepSeek Harness 桌面版",found,
-        "启动 DeepSeek Harness 桌面版，保持打开再复查。自定义安装见 docs/19-Setup.md。")
+    if include_dsh:
+        add("node","DSH 专用 · Node.js · WebSocket 和 Zstandard",supports_node(env),
+            "安装支持这两项的 Node.js 并重新打开窗口。https://nodejs.org/en/download")
+        add("chrome","DSH 专用 · Google Chrome",bool(env.get("EVALSTATION_CHROME")),
+            "安装 Chrome，或指定 EVALSTATION_CHROME。https://www.google.com/chrome/")
+        install=Path(env["DSH_INSTALL_DIR"])
+        found=Path(env["DSH_NODE_EXECUTABLE"]).is_file() and ((install/"lib/bin.js").is_file()
+              or any(x.name=="app.asar" and x.is_file() for x in install.parents))
+        add("dsh","DSH 专用 · DeepSeek Harness 桌面版",found,
+            "启动 DeepSeek Harness 桌面版，保持打开再复查。自定义安装见 docs/19-Setup.md。")
     ok,_=probe("powershell.exe","-NoProfile","-NonInteractive","-File",str(ROOT/"scripts/_wsl.ps1"))
     add("policy","运行本地 PowerShell 脚本",ok,"检查本机脚本策略和下载标记。不要绕过组织策略。")
     add("port","控制台端口 18129",not listening(18129),"若已启动，请回到原控制台，避免重复运行。")
@@ -130,7 +139,7 @@ def detect():
             add("images","三个沙箱镜像",wsl("docker","image","inspect",*assets()),"运行安装选项，拉取配置指定的镜像。")
     required={x["code"] for x in checks if x["ok"]}
     direct={"folder","paper","policy","port","wsl","mount","docker","linuxpy","sdk","images"}
-    return dict(schema=1,scope="local-environment",distro=distro,checks=checks,
+    return dict(schema=1,scope="local-environment",distro=distro,wsl_list_ok=ok,checks=checks,
                 api_quick=quick["passed"],api_sandbox=direct<=required,
                 passed=all(c["ok"] for c in checks) and quick["passed"],model_called=False)
 
@@ -152,8 +161,8 @@ def install(data,confirm=input):
     if confirm("输入 INSTALL 继续，直接回车取消 > ").strip()!="INSTALL":
         print("已取消安装。")
         return False
-    cmd=["wsl.exe","-d",data["distro"],"--exec","env","EXAMCTL_VENV="+path+"/.venv","bash",path+"/scripts/setup-wsl.sh"]
-    return subprocess.run(cmd,cwd=ROOT).returncode==0
+    cmd=[system_tool("wsl.exe"),"-d",data["distro"],"--exec","env","EXAMCTL_VENV="+path+"/.venv","bash",path+"/scripts/setup-wsl.sh"]
+    return subprocess.run(cmd,cwd=ROOT,stdout=sys.stderr).returncode==0
 
 
 def launch(*args):
@@ -163,7 +172,7 @@ def launch(*args):
 def welcome():
     """Only the sandbox option needs to start the WSL probing path."""
     while True:
-        print("\nEvalStation v0.1.0-beta.1    选择想做的事")
+        print("\nEvalStation v0.2.0-beta.1    选择想做的事")
         print("1  浏览器手动测评     无需配置，可试评分")
         print("2  离线评分示例       不联网、不调用模型")
         print("3  API 单次小测       检查启动条件后打开控制台，不自动发题")
@@ -184,7 +193,7 @@ def welcome():
         elif choice == "3":
             quick = detect_quick()
             if quick["passed"]:
-                return launch("--models")
+                return launch("--lite")
             for item in quick["checks"]:
                 if not item["ok"]:
                     print(item["title"], item["hint"])

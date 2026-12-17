@@ -58,3 +58,6 @@ wheels-linux/
 *.zip
 *.tar.gz
 *.whl
+
+# Extracted runtime is only shipped by build_portable.py, never as source.
+/runtime/

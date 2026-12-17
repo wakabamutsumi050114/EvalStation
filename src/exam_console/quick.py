@@ -83,3 +83,56 @@ def grade(key,raw):
                 raise Halt("FORMAT")
         parts.append(6.25*sum(x==y for x,y in zip(xs,key[k])))
     return dict(mode="quick-api",paper=key["paper"],total=sum(parts),parts=parts)
+
+
+def make_desk(seed):
+    """A deterministic reading task. No user-defined prompts, tools or code."""
+    import random
+    if type(seed) is not str or not re.fullmatch("[1-9][0-9]{5}", seed):
+        raise ValueError("请输入六位卷号，首位非零。")
+    rng = random.Random(int(seed))
+    teams = list("甲乙丙丁")
+    rows, facts = [], {}
+    for team in teams:
+        room, other = rng.sample(["东厅", "西厅", "南厅", "北厅"], 2)
+        host, backup = rng.sample(["林", "周", "夏", "叶"], 2)
+        time = rng.randrange(9, 16) * 60 + rng.choice([0, 15, 30])
+        count, extra = rng.randint(12, 30), rng.randint(2, 8)
+        rows.append(f"08:00 {team}组在{room}，{time//60:02d}:{time%60:02d}开始，"
+                    f"备{count}份，{host}负责。")
+        rows.append(f"08:10 {team}组改到{other}，推迟15分钟，追加{extra}份，由{backup}接手。")
+        field = rng.randrange(4)
+        rows.append(f"08:25 {team}组撤销上次的" + ["场地", "时间", "份数", "负责人"][field] + "变更，其余照旧。")
+        final = time if field == 1 else time + 15
+        facts[team] = (room if field == 0 else other, f"{final//60:02d}:{final%60:02d}",
+                       count if field == 2 else count + extra, host if field == 3 else backup)
+    rng.shuffle(rows)
+    code = "D1-" + seed
+    keys = ("room", "time", "count", "host")
+    answer = {"paper": code}
+    for i, k in enumerate(keys):
+        answer[k] = [facts[t][i] for t in teams]
+    prompt = (f"值班简报 / {code}。同一天的通知已打乱。每组独立，按通知时间先后更新。"
+              "撤销某项变更只将该项恢复为08:00的内容。请提取最终安排。\n"
+              + "\n".join(rows) +
+              f'\n只返回 JSON 对象，paper 为 "{code}"，room、time、count、host 各为长度4的数组，'
+              '按甲乙丙丁排列。地点写完整厅名，时间为两位小时和两位分钟 HH:MM，份数为整数，负责人只写姓。')
+    return prompt, answer
+
+
+def grade_desk(key, raw):
+    if len(raw) > 16384:
+        raise Halt("FORMAT")
+    data = decode(raw)
+    if set(data) != set(key) or data["paper"] != key["paper"]:
+        raise Halt("FORMAT")
+    parts = []
+    for name in ("room", "time", "count", "host"):
+        values = data[name]
+        expected = key[name]
+        if (type(values) is not list or len(values) != 4 or
+                any(type(x) is not type(y) for x, y in zip(values, expected))):
+            raise Halt("FORMAT")
+        parts.append(6.25 * sum(x == y for x, y in zip(values, expected)))
+    return dict(mode="quick-api", paper=key["paper"], parts=parts, total=sum(parts),
+                categories=["地点", "时刻", "份数", "负责人"])

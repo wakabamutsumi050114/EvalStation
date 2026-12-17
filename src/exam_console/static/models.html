@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>独立 API · EvalStation</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/models.css"><script src="/models.js" defer></script></head>
-<body><header><nav><img src="/mark.svg" width="30" height="30" alt=""><b>EvalStation</b><span> / 独立 API</span><a href="/station">返回主控制台 ↗</a></nav></header>
+<body><header><nav><img src="/mark.svg" width="30" height="30" alt=""><b>EvalStation</b><span> / 独立 API</span><a id="back" href="/station">返回主控制台 ↗</a></nav></header>
 <main>
-<h1>接入自己的模型</h1><p>无需 DSH。先用一份短卷确认接口可用，再选择是否进行沙箱考试。</p>
-<section id="gate"><h2>连接本机控制台</h2><p>输入 Start-EvalStation.cmd 窗口中的 16 位控制码。请勿填写供应商 API Key。</p>
+<h1 id="heading">接入自己的模型</h1><p id="intro">无需 DSH。先用一份短卷确认接口可用，再选择是否进行沙箱考试。</p>
+<section id="gate"><h2>连接本机控制台</h2><p>输入刚才启动窗口中的 16 位控制码。请勿填写供应商 API Key。</p>
 <div class="bar"><input type="password" id="code" aria-label="本机控制码" autocomplete="off" maxlength="16" placeholder="仅当前启动有效"><button class="main" id="unlock">进入模型管理</button></div></section>
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="desk" hidden><div class="split">
@@ -21,11 +21,12 @@
 <label>推理档位<select id="effort"><option value="default">服务商默认</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
 <p>推理档位仅适用于支持 reasoning_effort 的接口。保存不会连接服务商。默认每场 32 次请求，20 万用量，单次输出 4096。</p>
 <button id="save" class="main">保存模型</button></details>
-<aside>远程密钥只在本机 <b>Manage-Keys.cmd</b> 输入。保存模型后双击该文件，选择编号，核对域名并输入 SET。回到这里点刷新。切勿将密钥填在配置里。</aside>
+<aside>远程密钥只在本机终端输入。保存模型后再双击 <b>启动考试.cmd</b>，选 5，再选择模型编号，核对域名并输入 SET。回到这里点刷新。切勿将密钥填在配置里。</aside>
 </section>
 <div><section>
 <div class="tabs"><button id="lite" aria-pressed="true">单次小测</button><button id="formal" aria-pressed="false">沙箱考试</button></div>
-<div id="quick"><h2>夜班调度</h2><p>只发一次纯文字请求，自动评分，不使用工具。卷号与离线 HTML 通用。</p>
+<div id="quick"><label>轻量试卷<select id="quiz"><option value="night">夜班调度 · 逻辑与排程</option><option value="desk">值班简报 · 阅读与信息提取</option></select></label>
+<p id="quizHint">同卷号与离线网页通用。单次文本请求，自动评分，不使用工具。</p>
 <label>六位卷号<input id="seed" maxlength="6" inputmode="numeric" value="260415"></label></div>
 <div id="exam" hidden><h2>准备正式考试</h2>
 <label>试卷<select id="paper"><option value="MIDNIGHT-01">零点放映室 · 内置评分</option><option value="ARC-AGI-2-SMOKE-5">ARC · 5 题</option><option value="ARC-AGI-2-PUBLIC">ARC · 120 题</option></select></label>
@@ -41,4 +42,4 @@
 </div></div>
 <dialog id="confirm"><h2 id="dialogtitle"></h2><div id="summary"></div><label id="phrase" for="accept"></label><input id="accept" autocomplete="off">
 <div class="bar"><button id="cancel">取消</button><button class="main" id="go">确认</button></div></dialog>
-<footer>EvalStation　/　v0.1.0-beta.1　·　本机操作台　·　仅使用可信模型服务</footer></main></body></html>
+<footer>EvalStation　/　v0.2.0-beta.1　·　本机操作台　·　仅使用可信模型服务</footer></main></body></html>

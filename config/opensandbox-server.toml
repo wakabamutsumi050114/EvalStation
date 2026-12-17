@@ -95,7 +95,7 @@ enabled = false
 #   resource.disk maps to Docker storage_opt size and only takes effect when the
 #   storage driver supports project quota (xfs + prjquota); otherwise the server
 #   rejects create with 400. WSL2's default overlay2-on-ext4 usually does not
-#   support it. See scripts/setup-wsl.sh --xfs-dataroot.
+#   support it. Configure project quotas separately. Setup never formats storage.
 #   On a host where the quota cannot take effect, do NOT claim the limit works:
 #   record it as not enforced in reports/.
 #

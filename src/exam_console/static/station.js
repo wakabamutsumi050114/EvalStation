@@ -67,7 +67,7 @@ function language(){en=!en;save('lang',en?'en':'zh');render()}
 function shell(){
  document.body.classList.toggle('dark',dark);document.body.classList.toggle('focus',focus);document.documentElement.lang=en?'en':'zh-CN';
  const logo=el('strong','logo',el('img','sidebarlogo'),'EvalStation');logo.firstChild.src='/mark.svg';logo.firstChild.alt='';
- $('side').replaceChildren(logo,div('caption',T('工作区','Workspace')),...Object.keys(titles).slice(0,4).map(k=>btn(T(...titles[k]),()=>go(k),k,page===k?'on':'')),link(T('独立 API ↗','API models ↗'),'/models',''),div('grow'),link(T('免费模拟演练 ↗','Free practice ↗'),'/practice',''),link(T('原操作台 ↗','Classic console ↗'),'/',''),btn(T(...titles.settings),()=>go('settings'),'settings',page==='settings'?'on':''),el('footer','',row(icon('shield'),T('本机工作区','Local workspace')),div('mono','v0.1.0-beta.1  /  EvalStation')));
+ $('side').replaceChildren(logo,div('caption',T('工作区','Workspace')),...Object.keys(titles).slice(0,4).map(k=>btn(T(...titles[k]),()=>go(k),k,page===k?'on':'')),link(T('独立 API ↗','API models ↗'),'/models',''),div('grow'),link(T('免费模拟演练 ↗','Free practice ↗'),'/practice',''),link(T('原操作台 ↗','Classic console ↗'),'/',''),btn(T(...titles.settings),()=>go('settings'),'settings',page==='settings'?'on':''),el('footer','',row(icon('shield'),T('本机工作区','Local workspace')),div('mono','v0.2.0-beta.1  /  EvalStation')));
  $('top').replaceChildren(row(btn('',()=>document.body.classList.toggle('menu'),'menu','mobile flat','Menu'),el('span','mut crumb','EvalStation  /'),el('b','',T(...titles[page]))),div('actions',badge(!ready?T('正在连接','Connecting'):offline?T('数据中断','Offline'):T('本地控制台','Local console'),!ready?'neutral':offline?'caution':'ok'),btn(en?'中文':'EN',language,null,'flat'),btn('',theme,dark?'sun':'moon','flat',T('切换主题','Theme')),btn('',()=>{focus=!focus;render()},focus?'close':'expand','flat',T('专注模式','Focus mode'))));
 }
 function warnings(){
@@ -184,7 +184,7 @@ async function archives62(){
     catch(e){fail(e)}
   },'next','tiny')]);
   show(T('历史批次','Past runs'),entries.length?grid([T('结束时间','Ended'),T('试卷','Paper'),T('考生','Models'),''],entries):
-    div('note neutral',T('本目录还没有 v0.1.0-beta.1 的已结束批次。首场结束后会自动归档。','No completed v0.1.0-beta.1 runs in this directory yet.')))
+    div('note neutral',T('本目录还没有 v0.2.0-beta.1 的已结束批次。首场结束后会自动归档。','No completed v0.2.0-beta.1 runs in this directory yet.')))
  }catch(e){fail(e)}
 }
 function compare62(b){
@@ -260,7 +260,7 @@ function setup(){
  const testBtn=btn(pending6==='offline'?T('自检中…','Checking…'):T('离线自检','Offline check'),offline62,'shield');
  testBtn.disabled=!!pending6||offline||!race||race.active;
  const h=title(T('正式考试','Real exam'),T('选择试卷和考生，检查环境后再确认开考。','Select a paper and candidates. Check setup, then confirm.'),testBtn,practice());
- if(!race)return div('stack',h,box(div('note caution',T('未连接 v0.1.0-beta.1。请解压后双击 Start-EvalStation.cmd，打开 18129 端口。','Launch v0.1.0-beta.1 using Start-EvalStation.cmd on port 18129.'),reload())));
+ if(!race)return div('stack',h,box(div('note caution',T('未连接 v0.2.0-beta.1。请解压后双击 Start-EvalStation.cmd，打开 18129 端口。','Launch v0.2.0-beta.1 using Start-EvalStation.cmd on port 18129.'),reload())));
  if(race.active)return div('stack',h,racePanel(),btn(T('查看考场','Monitor'),()=>go('live'),'live','main'));
  const adjust=fn=>v=>{fn(v);check6=null;info6='';render()};
  const paper=select([[mid63,T('零点放映室 · 分工诊断','Midnight · Skills')],[full6,T('正式卷 · 120 题 / 167 个输入','Full · 120 tasks / 167 inputs')],[short6,T('小样本 · 5 题 / 6 个输入','Short · 5 tasks / 6 inputs')]],cfg6.paper,adjust(v=>{cfg6.paper=v;cfg6.minutes=v===mid63?60:v===full6?90:30}),'Paper');
@@ -284,7 +284,7 @@ function historyView(){
  const tbl=scores.length?grid([T('场次','Session'),T('分数','Score'),'SHA-256',T('封存摘要','Seal digest'),''],scores.map(s=>[div('',s.model?el('b','',models6[s.model]||s.model):null,div('mono',s.session)),s.match!==true?'—':int(s.score)+' / '+int(s.maximum),el('span','mono',s.sha.slice(0,12)+'…'),s.match===true?badge(T('匹配','Matches'),'ok'):badge(s.match===false?T('冲突','Mismatch'):T('未比对','Unchecked'),'caution'),btn(T('详情','Detail'),()=>show(s.session,div('',div('code',s.sha),div('sub',T('此处只比对封存摘要，完整验卷请进入场次详情。','Digest comparison only. Open the session for full verification.')))),null,'tiny')])):empty('chart',T('暂无正式成绩','No grade reports'),T('考生主动交卷并完成验卷、评分和清理后，成绩会出现在这里。','Verified grades appear after cleanup.'),practice());
  return div('stack',heading,racePanel(),panel(bar(T('正式评分','Graded sessions')),tbl,div('footer',T('仅识别与场次 ID 同名的 <id>-grade.json 评分摘要。缺失项不会填零。','Only <id>-grade.json summaries are listed. Missing data stays blank.'))),panel(bar(T('封存记录','Submission records')),sessionGrid(snap.sessions.filter(s=>s.sha))))
 }
-function settings(){return div('stack',title(T('设置','Settings'),'EvalStation · v0.1.0-beta.1'),box(div('spread',T('显示语言','Language'),btn(en?'简体中文':'English',language)),div('rule'),div('spread',T('显示主题','Theme'),btn(dark?T('浅色','Light'):T('深色','Dark'),theme,dark?'sun':'moon')),div('rule'),pair(T('更新间隔','Refresh interval'),'10 s'),pair(T('数据源','Data source'),location.origin),div('note neutral',T('只保存主题和语言偏好。原操作台的移交操作会停止控制台，此时请按原流程恢复服务。','Only theme and language preferences persist. Classic handoff stops the console. Restart using the original workflow.'))),healthPanel())}
+function settings(){return div('stack',title(T('设置','Settings'),'EvalStation · v0.2.0-beta.1'),box(div('spread',T('显示语言','Language'),btn(en?'简体中文':'English',language)),div('rule'),div('spread',T('显示主题','Theme'),btn(dark?T('浅色','Light'):T('深色','Dark'),theme,dark?'sun':'moon')),div('rule'),pair(T('更新间隔','Refresh interval'),'10 s'),pair(T('数据源','Data source'),location.origin),div('note neutral',T('只保存主题和语言偏好。原操作台的移交操作会停止控制台，此时请按原流程恢复服务。','Only theme and language preferences persist. Classic handoff stops the console. Restart using the original workflow.'))),healthPanel())}
 function render(){
  shell();warnings();
  const old=app.querySelector('.feed')?.scrollTop||0,x=app.querySelector('.scroll')?.scrollLeft||0;

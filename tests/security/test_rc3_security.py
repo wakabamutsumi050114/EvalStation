@@ -29,6 +29,32 @@ from security_scan import scan_bytes  # noqa: E402
 
 
 class SecretScanTests(unittest.TestCase):
+    def test_history_reads_deleted_blobs_and_fails_on_missing_repo(self):
+        import shutil
+        from security_scan import scan_path
+        if not shutil.which("git"):
+            self.skipTest("Git unavailable")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                                "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],
+                               cwd=root, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            git("init", "-q")
+            f = root / "fixture.txt"
+            f.write_bytes(b"api_key: sk-test-RC3HISTORY0123456789abcdef\n")
+            git("add", "fixture.txt")
+            git("commit", "-qm", "fixture")
+            f.write_bytes(b"clean\n")
+            git("commit", "-qam", "replace")
+            report = scan_path(root, git_history=True)
+            self.assertEqual(report["summary"]["history_blobs"], 2)
+            self.assertEqual(report["summary"]["area_rule_counts"]["git:openai_like"], 1)
+            self.assertNotIn("RC3HISTORY", json.dumps(report))
+            with patch("security_scan.subprocess.run") as run, self.assertRaises(OSError):
+                run.return_value.returncode = 128
+                scan_path(root, git_history=True)
+
     def test_scanner_reports_shape_without_value(self) -> None:
         data = b"api_key: sk-test-RC3SCAN0123456789abcdef\npassword: hunter2\n"
         counts, lines, _length = scan_bytes(data, include_entropy=False)
