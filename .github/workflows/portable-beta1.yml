@@ -1,0 +1,80 @@
+name: EvalStation portable beta 1
+on:
+  push:
+    branches: [ 'release/v0.2.0-beta.1' ]
+    paths: [ '.github/workflows/portable-beta1.yml' ]
+permissions: {}
+concurrency: evalstation-portable-v020-beta1
+jobs:
+  publish:
+    if: github.repository == 'wakabamutsumi050114/EvalStation' && github.actor == 'wakabamutsumi050114'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: v0.2.0-beta.1
+      SOURCE: 01a093b7f87e51785a108770ab104f8ef6461ef7
+    steps:
+      - name: Rebuild exactly the reviewed source and pinned Python runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 "https://codeload.github.com/$GITHUB_REPOSITORY/zip/$SOURCE" -o source.zip
+          unzip -q source.zip
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip -o python.zip
+          echo '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964  python.zip' | sha256sum -c -
+          cd "EvalStation-$SOURCE"
+          python3 -B scripts/check_release.py
+          python3 -B scripts/build_portable.py ../python.zip
+          cd dist
+          cat > expected.txt <<'SUMS'
+          ab06188f536b67f301b99ed8a6ade2c710ad7ccdf8c99e7ad64faa4d5a65743b  EvalStation-v0.2.0-beta.1-windows-x64.zip
+          59dffd0797d1166e4e82c1a59e03567480197e90116b970b88787d4875bb5bfc  EvalStation-v0.2.0-beta.1-source.zip
+          dc0ac82db5b82698e0c6157eb857ea2a7d12144017d99e1a19e74d8afd9ab55d  Start-Here.html
+          SUMS
+          cmp expected.txt SHA256SUMS.txt
+          sha256sum -c expected.txt
+      - name: Publish the verified pre-release once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "EvalStation-$SOURCE/dist"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')" = "$SOURCE"
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release exists. No changes made."
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          ## EvalStation v0.2.0-beta.1 · Windows 便携公测
+
+          **第一次来，请下载 EvalStation-v0.2.0-beta.1-windows-x64.zip。** 适用于 Windows x64。完整解压到本机新文件夹，双击「启动考试.cmd」。包内已附带 Python 3.14.11，系统 Python 3.8 可保留。
+
+          - 选 1，用聊天窗口做题。也可以只下载 Start-Here.html。
+          - 选 2，离线验证评分流程，不调用模型。
+          - 选 3，选择《夜班调度》或新增的《值班简报》，确认后发出一次文本请求，自动评分。无需 Docker、WSL 或 DSH。需要可用的模型服务，真实调用可能计费。
+          - 选 4，检查带工具的正式沙箱。按需逐项确认安装，安装后重新检测。
+          - 选 5，管理本机密钥。只在本机终端录入，勿发送给 Agent 或写入网页。
+          - 选 6，准备 ARC 评分资料。
+
+          ### 交给 Agent
+
+          > 先读 AGENTS.md，帮我检查轻量 API 测评环境。不要安装软件、读取密钥或调用真实模型。只报告缺项和下一步。
+
+          ### 注意事项
+
+          请保留旧目录，勿复制运行状态或凭据。源码包不含运行时。便携包保留 Python 及第三方组件的原始许可。SHA256SUMS.txt 可用于核对下载文件。
+
+          本版已通过 Linux 离线与模拟测试。Windows 全新环境、系统组件安装、凭据存储及真实模型与沙箱联测尚待实机复核。系统授权、条款确认、重启、账号初始化和部分 DSH 配套软件需要人工操作。仅供可信单用户本机试用。
+
+          ### 安全更新
+
+          旧版 WSL 手动磁盘配额选项已停用，避免重复格式化已有镜像。无法读取 WSL 发行版列表时，安装向导会停下来提示检查。修复了 Git 历史安全扫描中断的问题。
+
+          本次离线回归包含 143 项 Python 测试，140 项通过，3 项依赖 Windows 而跳过。另有 8 组 Node.js 测试通过。
+          NOTES
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$SOURCE" \
+            --prerelease --latest=false --title "EvalStation $VERSION · Windows 便携公测" --notes-file notes.md \
+            "EvalStation-$VERSION-windows-x64.zip" "EvalStation-$VERSION-source.zip" Start-Here.html SHA256SUMS.txt
